@@ -242,7 +242,7 @@ export function Hero({
         />
       </motion.div>
 
-      <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-10 px-5 sm:gap-12 sm:px-8 lg:grid-cols-12 lg:gap-12">
+      <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-10 px-5 sm:gap-12 sm:px-8 lg:grid-cols-12 lg:gap-10 lg:pr-28 xl:gap-12 xl:pr-20">
         {/* Left Column — Welcome Copy, 3D Bubbling Single-Line Name, Bio & Pinned Lab Snapshot */}
         <div className="relative z-10 order-2 lg:order-1 lg:col-span-6">
           <motion.p
@@ -403,7 +403,7 @@ export function Hero({
             onMouseMove={handlePhotoMove}
             onMouseEnter={() => setPhotoHovered(true)}
             onMouseLeave={handlePhotoLeave}
-            className="relative isolate mx-auto w-full max-w-[540px] px-2 py-2 sm:px-4 sm:py-4"
+            className="relative isolate mx-auto w-full max-w-[540px] px-2 py-2 sm:px-4 sm:py-4 lg:max-w-[490px] xl:max-w-[520px]"
           >
             {/* Solid Offset Architectural Backdrop Shape (Strictly Behind at z-0) */}
             <motion.div
@@ -519,7 +519,7 @@ export function Hero({
             </div>
           </div>
 
-          {/* Right-Side Cobweb Spider Scroll Arrow -> Scroll Down Hero to My Skills & Contact */}
+          {/* Mobile/Tablet Cobweb Spider Arrow (below right corner of portrait) */}
           {!previewOnly && onSelectSkills && (
             <motion.button
               type="button"
@@ -528,11 +528,11 @@ export function Hero({
                 if (e.deltaY > 0) onSelectSkills();
               }}
               aria-label="Touch or scroll arrow to view My Skills and Contact details"
-              initial={skipIntro ? false : { opacity: 0, y: -24 }}
+              initial={skipIntro ? false : { opacity: 0, y: -20 }}
               animate={
                 prefersReduced
                   ? { opacity: 1, y: 0 }
-                  : { opacity: 1, y: [0, 7, 0] }
+                  : { opacity: 1, y: [0, 8, 0] }
               }
               transition={{
                 opacity: { duration: 0.9, delay: 0.55, ease: EASE_CINEMATIC },
@@ -543,34 +543,63 @@ export function Hero({
                   delay: 0.7,
                 },
               }}
-              whileHover={prefersReduced ? {} : { scale: 1.07, y: 6 }}
+              whileHover={prefersReduced ? {} : { scale: 1.07, y: 8 }}
               whileTap={{ scale: 0.95 }}
-              className={`group absolute right-0 -bottom-6 z-30 flex cursor-pointer flex-col items-center focus:outline-none sm:right-2 sm:-bottom-8 lg:-right-8 lg:top-1/2 lg:bottom-auto lg:-translate-y-1/2 xl:-right-14 ${
-                selectedRoute === "skills" ? "opacity-100" : "opacity-90 hover:opacity-100"
-              }`}
+              className="mt-1 mr-1 ml-auto flex cursor-pointer items-center justify-center focus:outline-none lg:hidden"
             >
-              <div className="relative aspect-[682/1024] w-16 sm:w-20 lg:w-24">
+              <div className="relative aspect-[682/1024] w-24 sm:w-28">
                 <Image
                   src="/images/spider-scroll-arrow.png"
                   alt="Spiderweb scroll down arrow for Skills and Contact"
                   fill
-                  sizes="96px"
-                  className="object-contain drop-shadow-[0_10px_18px_rgba(0,0,0,0.28)] dark:drop-shadow-[0_0_16px_rgba(255,255,255,0.28)]"
+                  sizes="112px"
+                  className="object-contain drop-shadow-[0_12px_20px_rgba(0,0,0,0.28)] dark:drop-shadow-[0_0_18px_rgba(255,255,255,0.28)]"
                 />
               </div>
-              <span
-                className={`-mt-1 rounded-full border px-2.5 py-0.5 font-mono text-[9px] font-semibold tracking-[0.14em] uppercase shadow-sm backdrop-blur-md transition-colors ${
-                  selectedRoute === "skills"
-                    ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--canvas)]"
-                    : "border-[var(--hairline-strong)] bg-[var(--canvas-glass-strong)] text-[var(--ink)] group-hover:border-[var(--ink)]"
-                }`}
-              >
-                SKILLS ↓
-              </span>
             </motion.button>
           )}
         </div>
       </div>
+
+      {/* Desktop Right-Gap Cobweb Spider Scroll Arrow -> Touch / Scroll Down Hero to My Skills & Contact */}
+      {!previewOnly && onSelectSkills && (
+        <motion.button
+          type="button"
+          onClick={onSelectSkills}
+          onWheel={(e) => {
+            if (e.deltaY > 0) onSelectSkills();
+          }}
+          aria-label="Touch or scroll arrow to view My Skills and Contact details"
+          initial={skipIntro ? false : { opacity: 0, y: -28 }}
+          animate={
+            prefersReduced
+              ? { opacity: 1, y: 0 }
+              : { opacity: 1, y: [0, 10, 0] }
+          }
+          transition={{
+            opacity: { duration: 0.9, delay: 0.55, ease: EASE_CINEMATIC },
+            y: {
+              duration: 2.9,
+              repeat: Infinity,
+              ease: "easeInOut",
+              delay: 0.7,
+            },
+          }}
+          whileHover={prefersReduced ? {} : { scale: 1.08, y: 10 }}
+          whileTap={{ scale: 0.95 }}
+          className="absolute top-1/2 right-2 z-30 hidden -translate-y-1/2 cursor-pointer items-center justify-center focus:outline-none lg:flex xl:right-6 2xl:right-10"
+        >
+          <div className="relative aspect-[682/1024] w-32 xl:w-40">
+            <Image
+              src="/images/spider-scroll-arrow.png"
+              alt="Spiderweb scroll down arrow for Skills and Contact"
+              fill
+              sizes="(max-width: 1280px) 128px, 160px"
+              className="object-contain drop-shadow-[0_14px_24px_rgba(0,0,0,0.3)] dark:drop-shadow-[0_0_20px_rgba(255,255,255,0.3)]"
+            />
+          </div>
+        </motion.button>
+      )}
     </section>
   );
 }
