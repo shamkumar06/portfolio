@@ -1,0 +1,478 @@
+export const RESUME_PDF_URL = "#";
+
+export type MilestoneCategoryId =
+  | "academic"
+  | "projects"
+  | "internships"
+  | "hackathons";
+
+export type ResearchDiscipline =
+  | "Mechanical Engineering"
+  | "Downstream Processing"
+  | "Computational Biology"
+  | "Artificial Intelligence & Machine Learning";
+
+export const MILESTONE_CATEGORIES: {
+  id: MilestoneCategoryId;
+  title: string;
+  eyebrow: string;
+  description: string;
+}[] = [
+  {
+    id: "academic",
+    title: "Academic Journey",
+    eyebrow: "Foundation & Institutional Exposure",
+    description:
+      "Undergraduate biotechnology engineering curriculum paired with clinical and industrial bioprocess facility exposure across South India.",
+  },
+  {
+    id: "projects",
+    title: "Projects & Research",
+    eyebrow: "Cross-Disciplinary Engineering & Science",
+    description:
+      "Applied builds spanning all-terrain mechanical systems, closed-loop bioprocess extraction, biostatistical modeling, and regulatory-grounded Agentic AI.",
+  },
+  {
+    id: "internships",
+    title: "Internships & Experience",
+    eyebrow: "Wet-Lab Bench & Team Operations",
+    description:
+      "Hands-on microbial and mammalian cell culturing, hospital diagnostic workflow observation, and multi-hat national competition leadership.",
+  },
+  {
+    id: "hackathons",
+    title: "Hackathons & Achievements",
+    eyebrow: "Verified Recognitions & Honors",
+    description:
+      "National and international honors across clinical bioinformatics, precision agriculture, and mathematical vehicle modelling.",
+  },
+];
+
+export const RESEARCH_DISCIPLINES: ResearchDiscipline[] = [
+  "Mechanical Engineering",
+  "Downstream Processing",
+  "Computational Biology",
+  "Artificial Intelligence & Machine Learning",
+];
+
+export interface AcademicEntry {
+  id: string;
+  period: string;
+  title: string;
+  institution: string;
+  summary: string;
+  highlights: string[];
+  tags: string[];
+}
+
+export const ACADEMIC_JOURNEY: AcademicEntry[] = [
+  {
+    id: "btech-biotech",
+    period: "2023 – Present",
+    title: "B.Tech. in Biotechnology (Autonomous)",
+    institution:
+      "Prathyusha Institute of Technology and Management (Prathyusha Engineering College), Chennai",
+    summary:
+      "Undergraduate engineering training uniting wet-lab molecular biology, bioprocess engineering, biostatistics, and computational systems—advancing from bench fundamentals into Computational Biology and translational AI.",
+    highlights: [
+      "Core wet-lab proficiency: LAF Aseptic Culturing, Media Formulation, SDS-PAGE, and Spectrophotometry",
+      "Quality & regulatory discipline: Batch Manufacturing Records (BMR), Standard Operating Procedures (SOP), and QA/QC",
+      "Cross-disciplinary bridge into Python, R/RStudio, embedded bio-instrumentation, and 3D CAD",
+    ],
+    tags: [
+      "Biotechnology Engineering",
+      "Wet-Lab & Bioprocess",
+      "BMR / SOP",
+      "QA / QC",
+    ],
+  },
+  {
+    id: "industrial-exposure",
+    period: "2023 – Present",
+    title: "Industrial & Research Facility Exposure",
+    institution: "Chennai · Mysore · Hosur",
+    summary:
+      "Structured technical field visits across leading instrumentation, food biotechnology, environmental bioremediation, and bioprocessing facilities.",
+    highlights: [
+      "Eppendorf India (Chennai) — Precision liquid handling & analytical laboratory instrumentation",
+      "CFTRI (Mysore) — CSIR food biotechnology & downstream bioprocess research",
+      "Nagalkeni STP (Chennai) — Environmental bioremediation & wastewater treatment telemetry",
+      "Sankar Biotech (Hosur) & Murntoiye Scientific (Mysore) — Industrial bioprocessing & scientific equipment",
+    ],
+    tags: [
+      "Eppendorf India",
+      "CFTRI Mysore",
+      "Nagalkeni STP",
+      "Sankar Biotech",
+      "Murntoiye Scientific",
+    ],
+  },
+];
+
+export interface ResearchProject {
+  id: string;
+  discipline: ResearchDiscipline;
+  dateRange: string;
+  title: string;
+  subtitle: string;
+  recognition?: string;
+  metric?: string;
+  summary: string;
+  highlights: string[];
+  tags: string[];
+  visualType: "aquamind" | "baja" | "biomarker" | "card";
+  stages?: string[];
+  regulatoryStandards?: string[];
+}
+
+export const RESEARCH_PROJECTS: ResearchProject[] = [
+  {
+    id: "sae-baja",
+    discipline: "Mechanical Engineering",
+    dateRange: "May 2025 – Jul 2026",
+    title: "SAE BAJA Chennai 2026 — Team Yantramanav",
+    subtitle: "National All-Terrain Off-Road Vehicle Engineering & Operations",
+    recognition:
+      "3rd Prize in Mathematical Modelling · Chairman Special Award",
+    summary:
+      "Core engineering and leadership contributor in a 25+ member national all-terrain off-road vehicle team mentored by Mr. Gopinath Narayanan, competing at the national finals (Jun 19–21, 2026, Hindusthan College of Engineering & Technology, Coimbatore).",
+    highlights: [
+      "Engineering Scope: Chassis & Roll Cage, Suspension, Steering & Braking, Powertrain, 3D CAD & Simulations, Fabrication & Testing",
+      "Multi-Hat Ownership: Documentation Lead, Finance Coordinator, Purchase Auditor, and Main Driver",
+      "Awarded 3rd Prize in Mathematical Modelling for validated vehicle dynamics and analytical rigor",
+      "Honored with the Chairman Special Award for Hardwork, Perseverance & Dedication",
+    ],
+    tags: [
+      "Chassis & Roll Cage",
+      "Suspension & Braking",
+      "Powertrain",
+      "3D CAD & ANSYS",
+      "Mathematical Modelling",
+      "Main Driver",
+    ],
+    visualType: "baja",
+  },
+  {
+    id: "aquamind",
+    discipline: "Downstream Processing",
+    dateRange: "Mar 2025 – Present",
+    title: "AquaMind",
+    subtitle: "Strawberry Hydroponic Automated Fertigation & Dosing System",
+    recognition:
+      "Top 5 Finalist · AGRO 360 International Hackathon (TCE & Sathyam Group)",
+    summary:
+      "Data-driven closed-loop hydroponic fertigation and fluid dosing platform uniting ESP32 microcontrollers, industrial pH, EC, dissolved oxygen, and temperature probes with automated relay dosing loops and Android/Firebase telemetry—transitioning greenhouse cultivation from manual reactive tracking to predictive precision agriculture.",
+    highlights: [
+      "Closed-loop ESP32 PID & threshold relay control for automated pH down/up and EC nutrient dosing",
+      "Continuous industrial sensor fusion: pH, Electrical Conductivity (EC), Dissolved Oxygen (DO), and root-zone temperature",
+      "Real-time Android & Firebase telemetry suite with anomaly alerts and longitudinal crop growth logging",
+      "Engineered specifically for high-value strawberry (Fragaria × ananassa) root-zone stability",
+    ],
+    tags: [
+      "ESP32",
+      "Closed-Loop Dosing",
+      "Industrial pH / EC / DO",
+      "Firebase",
+      "Android Studio",
+    ],
+    visualType: "aquamind",
+  },
+  {
+    id: "ikwath",
+    discipline: "Downstream Processing",
+    dateRange: "Prototype Study",
+    title: "iKwath",
+    subtitle: "Pod-Based Smart Kwatha (Kadha) Automated Extraction System",
+    metric: "QR + BLE Formulation Engine",
+    summary:
+      "Pod-based smart Kwatha (Kadha) maker featuring QR-coded herbal formulation profiling and Bluetooth mobile control—automating reproducible botanical decoction extraction across home users and Ayurvedic clinicians.",
+    highlights: [
+      "QR-scanned formulation profiles automatically tune extraction temperature and hold cycles",
+      "Bluetooth companion mobile control for real-time decoction monitoring and standardization",
+    ],
+    tags: ["Bio-Extraction", "QR Profiling", "Bluetooth Mobile", "Thermal Control"],
+    visualType: "card",
+  },
+  {
+    id: "diagnostic-r",
+    discipline: "Computational Biology",
+    dateRange: "Biostatistics Study",
+    title: "Diagnostic Classification in R",
+    subtitle: "Biostatistical Predictive Modeling & ROC Evaluation",
+    metric: "92.04% Accuracy",
+    summary:
+      "End-to-end biostatistical diagnostic classification pipeline built in R/RStudio covering exploratory data analysis, logistic regression modeling, ROC curve discrimination, and confusion matrix validation.",
+    highlights: [
+      "Achieved 92.04% diagnostic prediction accuracy validated via confusion matrix and ROC analysis",
+      "Reproducible statistical EDA, feature collinearity diagnostics, and threshold calibration in R/RStudio",
+    ],
+    tags: ["R / RStudio", "Logistic Regression", "EDA & ROC", "Confusion Matrix"],
+    visualType: "card",
+  },
+  {
+    id: "biowear",
+    discipline: "Computational Biology",
+    dateRange: "Biosensing Prototype",
+    title: "BioWear",
+    subtitle: "Non-Invasive 8-Parameter Dermal Physiological Monitor",
+    metric: "8-Parameter Telemetry",
+    summary:
+      "Non-invasive 8-parameter dermal physiological monitoring wearable tracking surface pH, skin hydration, temperature, and UV exposure with threshold-based automated dosing for industrial worker safety.",
+    highlights: [
+      "Continuous multi-sensor dermal telemetry: surface pH, hydration, skin temperature, and UV index",
+      "Threshold-triggered automated protective dosing loops designed for occupational safety",
+    ],
+    tags: ["Surface pH", "Hydration & UV", "Threshold Dosing", "Worker Safety"],
+    visualType: "card",
+  },
+  {
+    id: "biomarker-validation",
+    discipline: "Artificial Intelligence & Machine Learning",
+    dateRange: "Dec 2026",
+    title: "Biomarker Validation Strategy",
+    subtitle: "Agentic AI + RAG Clinical Dossier Engine · Culminating Flagship",
+    recognition:
+      "1st Place Winner · Zenix Bio Hackathon 01 (Agilisium, World Trade Center, Chennai · ₹17,500 First Prize)",
+    summary:
+      "End-to-end regulatory-grade clinical biomarker validation platform combining LangGraph orchestration, LangSmith observability, an LLM Synonym Expander & Quote-Verified Extractor, Supabase Vector DB, Human-in-the-Loop verification, and GRADE Framework evidence ranking—generating PMID-verified clinical dossiers (.DOCX / .PDF / .MD) across five translational validation stages.",
+    highlights: [
+      "LangGraph multi-agent workflow with LangSmith tracing, LLM Synonym Expander, and Quote-Verified Extractor",
+      "Supabase Vector DB retrieval paired with Human-in-the-Loop (HITL) clinical verification gates",
+      "GRADE Framework evidence ranking grounded in global regulatory frameworks",
+      "Outputs audit-ready, PMID-Verified Clinical Dossiers in .DOCX, .PDF, and .MD formats",
+    ],
+    stages: [
+      "Pre-Analytical SOP",
+      "Analytical Wet-Lab Validation",
+      "Bioinformatics & CHIP QC",
+      "Clinical & Biostatistical Design",
+      "Clinical Utility / TAT & QA Governance",
+    ],
+    regulatoryStandards: [
+      "U.S. FDA BMV 2018",
+      "FDA-NIH BEST",
+      "openFDA 510(k)",
+      "CLIA & CAP",
+      "EU IVDR (2017/746)",
+      "India CDSCO (2017)",
+    ],
+    tags: [
+      "LangGraph",
+      "LangSmith",
+      "Supabase Vector DB",
+      "RAG + HITL",
+      "GRADE Framework",
+      "FDA / EU IVDR / CDSCO",
+    ],
+    visualType: "biomarker",
+  },
+];
+
+export interface ExperienceItem {
+  id: string;
+  organization: string;
+  role: string;
+  period: string;
+  kind: string;
+  summary: string;
+  tags: string[];
+}
+
+export const INTERNSHIPS_EXPERIENCE: ExperienceItem[] = [
+  {
+    id: "dg-vaishnav",
+    organization: "D.G. Vaishnav College",
+    role: "Algae Biotech & Microbial Culturing Intern",
+    period: "Wet-Lab Internship",
+    kind: "Research Internship",
+    summary:
+      "Microalgal strain maintenance, sterile media preparation, aseptic sub-culturing, and biomass growth monitoring under controlled laboratory conditions.",
+    tags: ["Algae Biotech", "Microbial Culturing", "Media Formulation", "Aseptic Bench"],
+  },
+  {
+    id: "bethel-bio",
+    organization: "Bethel Bio-Research Centre",
+    role: "Animal Cell Culture & Viability Workshop",
+    period: "Oct 2025",
+    kind: "Hands-On Workshop",
+    summary:
+      "Hands-on mammalian cell culture protocols, Laminar Air Flow aseptic handling, contamination control, and cell viability assessment.",
+    tags: ["Animal Cell Culture", "LAF Handling", "Viability Assays"],
+  },
+  {
+    id: "railway-hospital",
+    organization: "Southern Railway HQ Hospital",
+    role: "Clinical Diagnostic Lab Observer",
+    period: "Clinical Exposure",
+    kind: "Clinical Observation",
+    summary:
+      "Observation of high-throughput clinical pathology, biochemical assays, pre-analytical sample workflows, and hospital QA/QC governance.",
+    tags: ["Clinical Diagnostics", "Pre-Analytical SOP", "Hospital QA/QC"],
+  },
+  {
+    id: "yantramanav-ops",
+    organization: "Team Yantramanav · SAE BAJA Chennai 2026",
+    role: "Documentation Lead · Finance Coordinator · Purchase Auditor · Main Driver",
+    period: "May 2025 – Jul 2026",
+    kind: "Engineering Leadership",
+    summary:
+      "Managed technical design documentation, procurement auditing, team finances, and primary track driving across a 25+ engineer national competition squad mentored by Mr. Gopinath Narayanan.",
+    tags: ["Documentation Lead", "Finance & Audit", "Main Driver", "25+ Team"],
+  },
+];
+
+export interface AchievementItem {
+  id: string;
+  date: string;
+  award: string;
+  event: string;
+  organizer: string;
+  project: string;
+  detail: string;
+  hasCertificate?: boolean;
+  link?: string;
+}
+
+export const HACKATHONS_ACHIEVEMENTS: AchievementItem[] = [
+  {
+    id: "zenix-bio",
+    date: "Dec 2026",
+    award: "1st Place Winner · ₹17,500 First Prize",
+    event: "Zenix Bio Hackathon 01",
+    organizer: "Agilisium · World Trade Center, Chennai",
+    project: "Biomarker Validation Strategy (Agentic AI + RAG Clinical Dossier Engine)",
+    detail:
+      "Won First Place for architecting a PMID-verified, FDA/EU IVDR/CDSCO-grounded clinical biomarker validation engine with LangGraph, LangSmith, Supabase Vector DB, HITL, and GRADE evidence ranking.",
+    hasCertificate: true,
+  },
+  {
+    id: "agro-360",
+    date: "2025",
+    award: "Top 5 Finalist",
+    event: "AGRO 360 International Hackathon",
+    organizer: "Thiagarajar College of Engineering (TCE) & Sathyam Group",
+    project: "AquaMind — Strawberry Hydroponic Automated Fertigation System",
+    detail:
+      "Selected among the Top 5 international finalists for transforming manual greenhouse nutrient tracking into a closed-loop ESP32 + Firebase precision agriculture system.",
+  },
+  {
+    id: "baja-awards",
+    date: "Jun 2026",
+    award: "3rd Prize in Mathematical Modelling & Chairman Special Award",
+    event: "SAE BAJA Chennai 2026",
+    organizer: "HCET, Coimbatore · Team Yantramanav",
+    project: "All-Terrain Vehicle Dynamics & Endurance Operations",
+    detail:
+      "Recognized with 3rd Prize in Mathematical Modelling for analytical vehicle dynamics validation and the Chairman Special Award for Hardwork, Perseverance & Dedication.",
+  },
+  {
+    id: "orcid-record",
+    date: "Verified",
+    award: "ORCID 0009-0002-8689-5994",
+    event: "Registered Computational Biology Researcher",
+    organizer: "ORCID Open Researcher & Contributor ID",
+    project: "Translational Biotechnology & Computational Bio-Systems",
+    detail:
+      "Persistent digital researcher identifier linking interdisciplinary computational biology and bio-instrumentation work.",
+    link: "https://orcid.org/0009-0002-8689-5994",
+  },
+];
+
+export const TOOLBOX_GROUPS = [
+  {
+    title: "Computational & AI Systems",
+    accent: "#8B5CF6",
+    items: [
+      "Python",
+      "R / RStudio",
+      "SQL",
+      "LangGraph",
+      "LangSmith",
+      "Supabase",
+      "Jupyter",
+      "Anaconda",
+      "Kaggle",
+      "AWS",
+    ],
+  },
+  {
+    title: "Bio-Systems, Embedded & Design",
+    accent: "#06B6D4",
+    items: [
+      "ESP32",
+      "Firebase",
+      "Android Studio",
+      "Gradle",
+      "HTML5",
+      "JavaScript",
+      "Git",
+      "Blender",
+      "Figma",
+      "ANSYS",
+    ],
+  },
+  {
+    title: "Wet-Lab & Quality Systems",
+    accent: "#10B981",
+    items: [
+      "LAF Aseptic Culturing",
+      "Media Formulation",
+      "Bioreactor Telemetry",
+      "SDS-PAGE",
+      "Spectrophotometry",
+      "BMR / SOP",
+      "QA / QC",
+    ],
+  },
+];
+
+export const CONTACT_MODES = [
+  {
+    id: "research",
+    label: "Research & Hiring",
+    email: "sham8056071949@gmail.com",
+    headline:
+      "Computational biology internships, R&D collaborations & translational roles",
+    description:
+      "Best channel for academic labs, biotech R&D teams, clinical informatics roles, and hackathon/publication inquiries.",
+    accent: "#06B6D4",
+  },
+  {
+    id: "creative",
+    label: "Graphic Design & Creative",
+    email: "Lofdesigner05@gmail.com",
+    headline:
+      "Scientific visualization, product interfaces, Figma & 3D Blender storytelling",
+    description:
+      "Best channel for brand systems, technical architecture diagrams, UI/UX product design, and 3D hardware visualization.",
+    accent: "#8B5CF6",
+  },
+  {
+    id: "general",
+    label: "General Connect",
+    email: "travelwithsham06@gmail.com",
+    headline:
+      "Student communities, speaking invitations & open conversations",
+    description:
+      "Best channel for multidisciplinary collaborations, peer exchanges, workshops, and general introductions.",
+    accent: "#F43F5E",
+  },
+];
+
+export const SOCIAL_LINKS = [
+  {
+    name: "GitHub",
+    handle: "@shamkumar06",
+    href: "https://github.com/shamkumar06",
+  },
+  {
+    name: "LinkedIn",
+    handle: "in/sham-kumar-g",
+    href: "https://www.linkedin.com/in/sham-kumar-g/",
+  },
+  {
+    name: "ORCID",
+    handle: "0009-0002-8689-5994",
+    href: "https://orcid.org/0009-0002-8689-5994",
+  },
+];
