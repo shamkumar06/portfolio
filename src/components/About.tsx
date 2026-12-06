@@ -1,9 +1,11 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { useTheme } from "next-themes";
 import {
   motion,
+  useMotionTemplate,
   useReducedMotion,
   useScroll,
   useSpring,
@@ -17,7 +19,26 @@ import {
   Volume2,
   FileText,
 } from "lucide-react";
+import { Hero } from "@/components/Hero";
+import { VectorMicroscope } from "@/components/VectorMicroscope";
 import { RESUME_PDF_URL } from "@/data/portfolio";
+
+function measureUntransformedRect(el: HTMLElement, root: HTMLElement) {
+  let left = 0;
+  let top = 0;
+  let curr: HTMLElement | null = el;
+  while (curr && curr !== root) {
+    left += curr.offsetLeft;
+    top += curr.offsetTop;
+    curr = curr.offsetParent as HTMLElement | null;
+  }
+  return {
+    left,
+    top,
+    width: el.offsetWidth,
+    height: el.offsetHeight,
+  };
+}
 
 function ScrollWord({
   word,
@@ -108,6 +129,9 @@ export function AboutIntro() {
                   href={RESUME_PDF_URL}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={(e) => {
+                    if (RESUME_PDF_URL === "#") e.preventDefault();
+                  }}
                   className="pointer-events-auto ml-1 inline-flex items-center gap-1 rounded-full border border-black/10 bg-black/[0.04] px-2.5 py-0.5 font-mono text-[9px] font-medium text-[var(--ink)] transition-colors hover:bg-black/10 dark:border-white/12 dark:bg-white/[0.06] dark:hover:bg-white/15"
                 >
                   <FileText className="h-2.5 w-2.5" />
@@ -241,121 +265,517 @@ export function AboutIntro() {
 }
 
 /**
- * Closing Tribute — Flows seamlessly on pure scroll right below the Laptop About Screen,
- * featuring scroll-illuminated "What I Learnt" typography + off-frame thrown Dr. A.P.J. Abdul Kalam print!
+ * Closing Tribute — Flows seamlessly on pure scroll right below the Laptop About Screen:
+ * Scroll past "What I Learnt" -> zooms into Dr. A.P.J. Abdul Kalam's portrait ->
+ * Vector Microscope eyepiece locks around Dr. Kalam's face & pulls back out onto the Lab Bench ->
+ * shrinks seamlessly back into Pin #1 (ABOUT) on the Hero Home screen!
  */
-export function AboutTribute() {
-  const tributeRef = useRef<HTMLDivElement>(null);
+export function AboutTribute({
+  onSnapHome,
+}: {
+  onSnapHome?: () => void;
+} = {}) {
+  const tributeStageRef = useRef<HTMLElement>(null);
+  const stickyRef = useRef<HTMLDivElement>(null);
+  const kalamFrameRef = useRef<HTMLDivElement>(null);
+  const previewHeroRef = useRef<HTMLDivElement>(null);
+  const snapTriggeredRef = useRef(false);
   const prefersReduced = useReducedMotion();
+  const { resolvedTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
 
-  const { scrollYProgress: tributeRawProgress } = useScroll({
-    target: tributeRef,
-    offset: ["start 92%", "end 62%"],
+  const [kalamGeom, setKalamGeom] = useState({
+    ready: false,
+    originX: 800,
+    originY: 380,
+    dx: -280,
+    dy: 0,
   });
-  const tributeProgress = useSpring(tributeRawProgress, {
-    stiffness: 100,
-    damping: 18,
-    mass: 0.55,
+
+  const [pinGeom, setPinGeom] = useState({
+    ready: false,
+    originX: 250,
+    originY: 540,
+    dx: 450,
+    dy: -90,
+    startScale: 0.14,
+    zoomScale: 7.0,
+    clipInsetX: 0,
+    clipInsetY: 0,
   });
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    const measure = () => {
+      const stageEl = stickyRef.current;
+      const frameEl = kalamFrameRef.current;
+      if (stageEl && frameEl) {
+        const sRect = stageEl.getBoundingClientRect();
+        const fRect = frameEl.getBoundingClientRect();
+        if (fRect.width > 0 && fRect.height > 0 && sRect.width > 0) {
+          // Focus squarely on Dr. Kalam's face (~36% from top) & align to VectorMicroscope eyepiece Y (49%)
+          const originX = fRect.left - sRect.left + fRect.width * 0.5;
+          const originY = fRect.top - sRect.top + fRect.height * 0.36;
+          setKalamGeom({
+            ready: true,
+            originX,
+            originY,
+            dx: sRect.width * 0.5 - originX,
+            dy: sRect.height * 0.49 - originY,
+          });
+        }
+      }
+
+      const heroRoot = previewHeroRef.current;
+      if (heroRoot) {
+        const rootW = heroRoot.offsetWidth || window.innerWidth;
+        const rootH = heroRoot.offsetHeight || window.innerHeight;
+        const pinned = heroRoot.querySelector<HTMLElement>('[data-pin="lab"]');
+        if (pinned) {
+          const p = measureUntransformedRect(pinned, heroRoot);
+          const actualW = Math.max(p.width, 120);
+          const actualH = Math.max(p.height, 68);
+          const pinCenterX = p.left + actualW * 0.5;
+          const pinCenterY = p.top + actualH * 0.5;
+          const scaleX = actualW / Math.max(rootW, 320);
+          const scaleY = actualH / Math.max(rootH, 320);
+          const startScale = Math.max(scaleX, scaleY);
+          const zoomScale = 1 / startScale;
+          const scaledViewW = rootW * startScale;
+          const scaledViewH = rootH * startScale;
+          setPinGeom({
+            ready: true,
+            originX: pinCenterX,
+            originY: pinCenterY,
+            dx: rootW * 0.5 - pinCenterX,
+            dy: rootH * 0.5 - pinCenterY,
+            startScale,
+            zoomScale,
+            clipInsetX: Math.max(
+              0,
+              ((scaledViewW - actualW) / (2 * scaledViewW)) * 100
+            ),
+            clipInsetY: Math.max(
+              0,
+              ((scaledViewH - actualH) / (2 * scaledViewH)) * 100
+            ),
+          });
+        }
+      }
+    };
+
+    measure();
+    const t1 = setTimeout(measure, 250);
+    const ro =
+      typeof ResizeObserver !== "undefined" && stickyRef.current
+        ? new ResizeObserver(measure)
+        : null;
+    if (ro && stickyRef.current) ro.observe(stickyRef.current);
+    window.addEventListener("resize", measure);
+    return () => {
+      clearTimeout(t1);
+      ro?.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
+
+  // Entrance timeline while scrolling into Tribute
+  const { scrollYProgress: entranceRaw } = useScroll({
+    target: tributeStageRef,
+    offset: ["start 88%", "start 10%"],
+  });
+  const tributeProgress = useSpring(entranceRaw, {
+    stiffness: 110,
+    damping: 20,
+    mass: 0.5,
+  });
+
+  // Sticky reverse journey: Kalam Face -> Microscope Eyepiece -> Lab Bench -> Hero Pin #1
+  const { scrollYProgress: zoomRaw } = useScroll({
+    target: tributeStageRef,
+    offset: ["start start", "end end"],
+  });
+  const zoomProgress = useSpring(zoomRaw, {
+    stiffness: 115,
+    damping: 24,
+    mass: 0.42,
+  });
+
+  // Handoff seamlessly back to Hero (scrollY = 0) once Pin #1 settles onto Hero
+  useEffect(() => {
+    const unsub = zoomProgress.on("change", (latest) => {
+      if (latest < 0.72) {
+        snapTriggeredRef.current = false;
+      }
+      if (latest >= 0.94 && !snapTriggeredRef.current && zoomRaw.get() >= 0.93) {
+        snapTriggeredRef.current = true;
+        onSnapHome?.();
+      }
+    });
+    return () => unsub();
+  }, [zoomProgress, zoomRaw, onSnapHome]);
+
+  const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+  const isDark = mounted ? resolvedTheme === "dark" : true;
 
   const dividerScaleX = useTransform(tributeProgress, [0, 0.45], [0, 1]);
+  const quoteEnterX = useTransform(tributeProgress, [0, 0.7], [-70, 0]);
+  const attrOpacity = useTransform(tributeProgress, [0.55, 0.92], [0, 1]);
+  const attrY = useTransform(tributeProgress, [0.55, 0.92], [14, 0]);
+  const printOpacity = useTransform(tributeProgress, [0, 0.35], [0, 1]);
+  const printEnterScale = useTransform(tributeProgress, [0, 0.72], [0.93, 1]);
 
-  // Off-frame "throw-in" spring trajectory for Dr. Kalam's archival print card
-  const printX = useTransform(tributeProgress, [0, 0.72], [220, 0]);
-  const printY = useTransform(tributeProgress, [0, 0.72], [90, 0]);
-  const printRotate = useTransform(tributeProgress, [0, 0.72], [16, -1.5]);
-  const printScale = useTransform(tributeProgress, [0, 0.72], [0.78, 1]);
-  const printOpacity = useTransform(tributeProgress, [0, 0.3], [0, 1]);
+  // STEP 1 (0.14 -> 0.36): Zoom IN on Dr. Kalam's portrait (1 -> 2.15) centered on his face
+  // STEP 2 (0.36 -> 0.72): Exact same portrait scales gently down inside VectorMicroscope eyepiece (2.15 -> 0.58)
+  const kalamStageScale = useTransform(
+    zoomProgress,
+    [0, 0.14, 0.36, 0.54, 0.72],
+    [1, 1, 2.25, 1.65, 0.72]
+  );
+  const kalamStageX = useTransform(
+    zoomProgress,
+    [0, 0.14, 0.36],
+    [0, 0, kalamGeom.dx]
+  );
+  const kalamStageY = useTransform(
+    zoomProgress,
+    [0, 0.14, 0.36],
+    [0, 0, kalamGeom.dy]
+  );
+  const kalamStageRotate = useTransform(
+    zoomProgress,
+    [0, 0.14, 0.36],
+    [0, 0, 1.5]
+  );
+  const quoteExitOpacity = useTransform(zoomProgress, [0.14, 0.28], [1, 0]);
+  const quoteExitX = useTransform(zoomProgress, [0.14, 0.3], [0, -90]);
+  const scrollCueOpacity = useTransform(zoomProgress, [0, 0.12, 0.24], [1, 1, 0]);
 
-  // Off-frame sweep for the quote block from the left
-  const quoteX = useTransform(tributeProgress, [0, 0.65], [-90, 0]);
+  // Sub-Layer B (VectorMicroscope + Lab Bench): starts at 8.5x (hole wider than viewport), closes onto Kalam -> 1x bench
+  const maskVisibleOpacity = useTransform(zoomProgress, [0.3, 0.34], [0, 1]);
+  const maskScale = useTransform(
+    zoomProgress,
+    [0.34, 0.48, 0.61, 0.72],
+    [8.5, 3.2, 1.42, 1]
+  );
+  const maskRotate = useTransform(
+    zoomProgress,
+    [0.34, 0.48, 0.61, 0.72],
+    [-34, -22, -9, 0]
+  );
+  const sloganOpacity = useTransform(zoomProgress, [0.44, 0.58], [0, 1]);
+  const sloganScale = useTransform(zoomProgress, [0.44, 0.72], [1.28, 1]);
+  const leftWordsX = useTransform(zoomProgress, [0.44, 0.72], ["-8%", "0%"]);
+  const rightWordsX = useTransform(zoomProgress, [0.44, 0.72], ["8%", "0%"]);
+
+  const outerRingRotate = useTransform(zoomProgress, [0.34, 0.72], [145, 0]);
+  const innerRingRotate = useTransform(zoomProgress, [0.34, 0.72], [-95, 0]);
+  const mainKnobRollY = useTransform(zoomProgress, [0.34, 0.72], ["-42%", "0%"]);
+  const fineKnobRollY = useTransform(zoomProgress, [0.34, 0.72], ["-55%", "0%"]);
+  const glassGlareOpacity = useTransform(
+    zoomProgress,
+    [0.34, 0.48, 0.64, 0.72],
+    [0, 0.7, 0.9, 0.75]
+  );
+  const darkFilterOpacity = useTransform(
+    zoomProgress,
+    [0.34, 0.48, 0.64, 0.74],
+    [0, 0.16, 0.76, 0.94]
+  );
+  const edgeFeatherOpacity = useTransform(zoomProgress, [0.34, 0.56], [0, 1]);
+
+  // STEP 3 (0.72 -> 0.92): Lab Bench + Microscope Shrinks Smoothly Into Pin #1 on Hero Home
+  const portalScale = useTransform(zoomProgress, (p) => {
+    const t = clamp01((p - 0.72) / 0.2);
+    return Math.pow(pinGeom.zoomScale, 1 - t) * pinGeom.startScale;
+  });
+  const portalX = useTransform(zoomProgress, [0.72, 0.92], [0, -pinGeom.dx]);
+  const portalY = useTransform(zoomProgress, [0.72, 0.92], [0, -pinGeom.dy]);
+  const portalRotate = useTransform(zoomProgress, [0.72, 0.92], [0, -3.5]);
+  const portalClipX = useTransform(zoomProgress, (p) => {
+    const closeT = clamp01((p - 0.72) / 0.08);
+    return pinGeom.clipInsetX * closeT;
+  });
+  const portalClipY = useTransform(zoomProgress, (p) => {
+    const closeT = clamp01((p - 0.72) / 0.08);
+    return pinGeom.clipInsetY * closeT;
+  });
+  const portalRadius = useTransform(zoomProgress, [0.72, 0.8, 0.92], [0, 52, 52]);
+  const portalClipPath = useMotionTemplate`inset(${portalClipY}% ${portalClipX}% ${portalClipY}% ${portalClipX}% round ${portalRadius}px)`;
+
+  const heroOpacity = useTransform(zoomProgress, [0.69, 0.73], [0, 1]);
+  const heroScale = useTransform(zoomProgress, (p) => {
+    const t = clamp01((p - 0.72) / 0.2);
+    return Math.pow(pinGeom.zoomScale, 1 - t);
+  });
+  const heroX = useTransform(zoomProgress, [0.72, 0.92], [pinGeom.dx, 0]);
+  const heroY = useTransform(zoomProgress, [0.72, 0.92], [pinGeom.dy, 0]);
+  const heroRotate = useTransform(zoomProgress, [0.72, 0.92], [3.5, 0]);
 
   return (
     <section
+      ref={tributeStageRef}
       id="about-tribute"
       aria-label="What I Learnt and Inspiration"
-      className="relative overflow-x-clip bg-[#ECE9E2] pt-8 pb-24 sm:pt-12 sm:pb-32 dark:bg-[#101014]"
+      className={
+        prefersReduced
+          ? "relative overflow-x-clip bg-[#ECE9E2] py-20 dark:bg-[#101014]"
+          : "relative h-[300vh] overflow-x-clip bg-[#ECE9E2] dark:bg-[#101014]"
+      }
     >
-      <div ref={tributeRef} className="mx-auto max-w-6xl px-5 sm:px-8">
+      <div
+        ref={stickyRef}
+        className={
+          prefersReduced
+            ? "mx-auto max-w-6xl px-5 sm:px-8"
+            : "sticky top-0 h-[100svh] w-full overflow-hidden"
+        }
+      >
+        {/* LAYER 1 (z-10): Hero Home Screen Emerging Around Pin #1 (Reverse of Hero Phase 1) */}
+        {!prefersReduced && (
+          <motion.div
+            ref={previewHeroRef}
+            aria-hidden="true"
+            style={{
+              scale: heroScale,
+              x: heroX,
+              y: heroY,
+              rotate: heroRotate,
+              opacity: heroOpacity,
+              transformOrigin: `${pinGeom.originX}px ${pinGeom.originY}px`,
+            }}
+            className="pointer-events-none absolute inset-0 z-10 bg-[var(--canvas)]"
+          >
+            <Hero previewOnly selectedRoute="about" />
+          </motion.div>
+        )}
+
+        {/* LAYER 2 (z-20): Single Unified Kalam Portrait -> Enclosed by VectorMicroscope -> Shrinks Into Hero Pin #1 */}
         <motion.div
           style={
             prefersReduced
               ? {}
-              : { scaleX: dividerScaleX, transformOrigin: "left" }
+              : {
+                  scale: portalScale,
+                  x: portalX,
+                  y: portalY,
+                  rotate: portalRotate,
+                  clipPath: portalClipPath,
+                }
           }
-          className="h-px w-full bg-[var(--hairline-strong)]"
-        />
-
-        <div className="mt-14 grid grid-cols-1 items-center gap-12 sm:mt-16 lg:grid-cols-12 lg:gap-12">
-          {/* Left — Scroll-Illuminating Quote Sweeping In from Off-Frame Left */}
+          className={
+            prefersReduced
+              ? "w-full"
+              : "pointer-events-none absolute inset-0 z-20 origin-center overflow-hidden bg-[#ECE9E2] dark:bg-[#101014]"
+          }
+        >
+          {/* Sub-Layer A: ONE Single Quote + Dr. Kalam Archival Print (Zero Duplicate Portrait!) */}
           <motion.div
-            style={prefersReduced ? {} : { x: quoteX }}
-            className="order-2 will-change-transform lg:order-1 lg:col-span-7"
+            style={
+              prefersReduced
+                ? {}
+                : {
+                    scale: kalamStageScale,
+                    x: kalamStageX,
+                    y: kalamStageY,
+                    rotate: kalamStageRotate,
+                    transformOrigin: `${kalamGeom.originX}px ${kalamGeom.originY}px`,
+                  }
+            }
+            className={
+              prefersReduced
+                ? "w-full"
+                : "pointer-events-none absolute inset-0 z-10 flex items-center"
+            }
           >
-            <span className="font-mono text-xs tracking-[0.16em] text-[var(--ink-subtle)] uppercase">
-              What I Learnt
-            </span>
-
-            <div className="mt-5">
-              <ScrollWordReveal
-                text="“Don't just practice a skill; when a problem is deemed impossible, become the Meaning for the solution. Your name should be the world's only hope. That 🔥 AURA 💙 of absolute mastery doesn't just build trust — it makes the impossible look like a warm-up.”"
-                progress={tributeProgress}
-                startOffset={0.08}
-                endOffset={0.92}
-                className="font-display text-2xl leading-[1.34] font-semibold tracking-tight text-[var(--ink)] sm:text-3xl sm:leading-[1.3]"
+            <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
+              <motion.div
+                style={
+                  prefersReduced
+                    ? {}
+                    : {
+                        scaleX: dividerScaleX,
+                        transformOrigin: "left",
+                        opacity: quoteExitOpacity,
+                      }
+                }
+                className="h-px w-full bg-[var(--hairline-strong)]"
               />
-            </div>
 
-            <motion.p
-              style={
-                prefersReduced
-                  ? {}
-                  : {
-                      opacity: useTransform(
-                        tributeProgress,
-                        [0.65, 0.95],
-                        [0, 1]
-                      ),
-                      y: useTransform(tributeProgress, [0.65, 0.95], [14, 0]),
-                    }
-              }
-              className="mt-6 text-sm leading-relaxed text-[var(--ink-muted)] sm:text-base"
-            >
-              Guided by Dr. A.P.J. Abdul Kalam&apos;s enduring vision of
-              multidisciplinary science and engineering serving humanity.
-            </motion.p>
+              <div className="mt-10 grid grid-cols-1 items-center gap-10 sm:mt-14 lg:grid-cols-12 lg:gap-12">
+                <motion.div
+                  style={
+                    prefersReduced
+                      ? {}
+                      : { x: quoteEnterX, opacity: quoteExitOpacity }
+                  }
+                  className="order-2 lg:order-1 lg:col-span-7"
+                >
+                  <motion.div style={prefersReduced ? {} : { x: quoteExitX }}>
+                    <span className="font-mono text-xs tracking-[0.16em] text-[var(--ink-subtle)] uppercase">
+                      What I Learnt
+                    </span>
+
+                    <div className="mt-5">
+                      <ScrollWordReveal
+                        text="“Don't just practice a skill; when a problem is deemed impossible, become the Meaning for the solution. Your name should be the world's only hope. That 🔥 AURA 💙 of absolute mastery doesn't just build trust — it makes the impossible look like a warm-up.”"
+                        progress={tributeProgress}
+                        startOffset={0.08}
+                        endOffset={0.92}
+                        className="font-display text-2xl leading-[1.34] font-semibold tracking-tight text-[var(--ink)] sm:text-3xl sm:leading-[1.3]"
+                      />
+                    </div>
+
+                    <motion.p
+                      style={
+                        prefersReduced ? {} : { opacity: attrOpacity, y: attrY }
+                      }
+                      className="mt-6 text-sm leading-relaxed text-[var(--ink-muted)] sm:text-base"
+                    >
+                      Guided by Dr. A.P.J. Abdul Kalam&apos;s enduring vision of
+                      multidisciplinary science and engineering serving humanity.
+                    </motion.p>
+
+                    {!prefersReduced && (
+                      <motion.p
+                        style={{ opacity: scrollCueOpacity }}
+                        className="mt-8 font-mono text-[11px] tracking-[0.18em] text-[var(--ink-subtle)] uppercase"
+                      >
+                        Scroll through eyepiece · Return Home ↓
+                      </motion.p>
+                    )}
+                  </motion.div>
+                </motion.div>
+
+                <div className="order-1 mx-auto w-full max-w-[260px] sm:max-w-[300px] lg:order-2 lg:col-span-5 lg:ml-auto lg:max-w-[330px]">
+                  <div ref={kalamFrameRef} id="tribute-kalam-frame">
+                    <motion.div
+                      style={
+                        prefersReduced
+                          ? {}
+                          : {
+                              opacity: printOpacity,
+                              scale: printEnterScale,
+                            }
+                      }
+                    >
+                      <div className="-rotate-1.5 rounded-3xl bg-[#F5F2EB] p-4 shadow-2xl shadow-black/15 ring-1 ring-black/10 sm:p-5 dark:shadow-black/75 dark:ring-white/15">
+                        <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl bg-[#F5F2EB]">
+                          <Image
+                            src="/images/apj-kalam-sketch.jpg"
+                            alt="Illustration of Dr. A.P.J. Abdul Kalam — You have to dream before your dreams can come true."
+                            fill
+                            sizes="(max-width: 640px) 260px, (max-width: 1024px) 300px, 330px"
+                            className="object-contain mix-blend-multiply"
+                          />
+                        </div>
+                      </div>
+                    </motion.div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </motion.div>
 
-          {/* Right — Off-Frame Thrown Archival Art Print of Dr. A.P.J. Abdul Kalam */}
-          <div className="order-1 mx-auto w-full max-w-[260px] sm:max-w-[300px] lg:order-2 lg:col-span-5 lg:ml-auto lg:max-w-[330px]">
+          {/* Sub-Layer B: Infinite-Resolution Vector Microscope + Lab Bench Enclosing Dr. Kalam's Portrait */}
+          {!prefersReduced && (
             <motion.div
-              style={
-                prefersReduced
-                  ? {}
-                  : {
-                      x: printX,
-                      y: printY,
-                      rotate: printRotate,
-                      scale: printScale,
-                      opacity: printOpacity,
-                    }
-              }
-              whileHover={prefersReduced ? {} : { rotate: 0, scale: 1.03, y: -6 }}
-              transition={{ type: "spring", stiffness: 220, damping: 16 }}
-              className="rounded-3xl bg-[#F5F2EB] p-4 shadow-2xl shadow-black/15 ring-1 ring-black/10 will-change-transform sm:p-5 dark:shadow-black/75 dark:ring-white/15"
+              aria-hidden="true"
+              style={{ opacity: maskVisibleOpacity }}
+              className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center overflow-hidden"
             >
-              <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl">
+              <motion.div
+                style={{
+                  scale: maskScale,
+                  rotate: maskRotate,
+                  transformOrigin: "50% 49%",
+                }}
+                className="relative aspect-video min-h-full min-w-full shrink-0"
+              >
                 <Image
-                  src="/images/apj-kalam-sketch.jpg"
-                  alt="Illustration of Dr. A.P.J. Abdul Kalam — You have to dream before your dreams can come true."
+                  src={
+                    isDark
+                      ? "/images/lab-bench-dark-socket-masked.png"
+                      : "/images/lab-bench-light-socket-masked.png"
+                  }
+                  alt="3D laboratory bench"
                   fill
-                  sizes="(max-width: 640px) 260px, (max-width: 1024px) 300px, 330px"
-                  className="object-contain mix-blend-multiply"
+                  quality={85}
+                  sizes="100vw"
+                  className="object-cover"
                 />
-              </div>
+
+                {/* Monumental FROM CELLS TO CODE Typography */}
+                <motion.div
+                  style={{ opacity: sloganOpacity }}
+                  className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center overflow-hidden select-none"
+                >
+                  <motion.div
+                    style={{ scale: sloganScale }}
+                    className="grid w-full max-w-[1440px] -rotate-[7deg] grid-cols-2 items-center gap-x-[24vw] gap-y-[1.8vw] px-6 sm:gap-x-[22vw] md:gap-x-[20vw]"
+                  >
+                    <motion.p
+                      style={{
+                        x: leftWordsX,
+                        textShadow:
+                          "0 2px 0 rgba(255,255,255,0.25), 0 5px 0 rgba(0,0,0,0.16), 0 14px 24px rgba(0,0,0,0.22)",
+                      }}
+                      className="font-display text-right whitespace-nowrap text-[clamp(2.2rem,5.8vw,5.4rem)] leading-[0.88] font-bold tracking-[-0.03em] text-[#141519]/90 uppercase dark:text-[#F4F4F5]/90"
+                    >
+                      FROM
+                    </motion.p>
+                    <motion.p
+                      style={{
+                        x: rightWordsX,
+                        textShadow:
+                          "0 2px 0 rgba(255,255,255,0.25), 0 5px 0 rgba(0,0,0,0.16), 0 14px 24px rgba(0,0,0,0.22)",
+                      }}
+                      className="font-display text-left whitespace-nowrap text-[clamp(2.2rem,5.8vw,5.4rem)] leading-[0.88] font-bold tracking-[-0.03em] text-[#141519]/90 uppercase dark:text-[#F4F4F5]/90"
+                    >
+                      CELLS
+                    </motion.p>
+                    <motion.p
+                      style={{
+                        x: leftWordsX,
+                        textShadow:
+                          "0 2px 0 rgba(255,255,255,0.25), 0 5px 0 rgba(0,0,0,0.16), 0 14px 24px rgba(0,0,0,0.22)",
+                      }}
+                      className="font-display text-right whitespace-nowrap text-[clamp(2.2rem,5.8vw,5.4rem)] leading-[0.88] font-bold tracking-[-0.03em] text-[#141519]/90 uppercase dark:text-[#F4F4F5]/90"
+                    >
+                      TO
+                    </motion.p>
+                    <motion.p
+                      style={{
+                        x: rightWordsX,
+                        textShadow:
+                          "0 2px 0 rgba(255,255,255,0.25), 0 5px 0 rgba(0,0,0,0.16), 0 14px 24px rgba(0,0,0,0.22)",
+                      }}
+                      className="font-display text-left whitespace-nowrap text-[clamp(2.2rem,5.8vw,5.4rem)] leading-[0.88] font-bold tracking-[-0.03em] text-[#141519]/90 uppercase dark:text-[#F4F4F5]/90"
+                    >
+                      CODE
+                    </motion.p>
+                  </motion.div>
+                </motion.div>
+
+                {/* Vector Microscope Eyepiece */}
+                <div className="pointer-events-none absolute top-[52.8%] left-[50%] z-20 aspect-square w-[44%] -translate-x-1/2 -translate-y-1/2">
+                  <VectorMicroscope
+                    outerRingRotate={outerRingRotate}
+                    innerRingRotate={innerRingRotate}
+                    mainKnobRollY={mainKnobRollY}
+                    fineKnobRollY={fineKnobRollY}
+                    darkFilterOpacity={darkFilterOpacity}
+                    edgeFeatherOpacity={edgeFeatherOpacity}
+                    glassGlareOpacity={glassGlareOpacity}
+                  />
+                </div>
+              </motion.div>
             </motion.div>
-          </div>
-        </div>
+          )}
+        </motion.div>
       </div>
     </section>
   );

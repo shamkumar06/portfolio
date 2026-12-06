@@ -1,16 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import {
   AnimatePresence,
+  type MotionValue,
   motion,
+  useMotionValue,
   useReducedMotion,
-  useScroll,
-  useSpring,
   useTransform,
 } from "framer-motion";
 import {
+  ArrowUp,
   Award,
   Briefcase,
   CheckCircle2,
@@ -53,7 +54,8 @@ const DNA_MILESTONE_NODES: {
   sublabel: string;
   targetId: string;
   accent: string;
-  xPercent: number;
+  side: "left" | "right";
+  yPercent: number;
   icon: typeof GraduationCap;
 }[] = [
   {
@@ -62,7 +64,8 @@ const DNA_MILESTONE_NODES: {
     sublabel: "B.Tech. Biotech · Facilities",
     targetId: "milestone-academics",
     accent: "#10B981",
-    xPercent: 14,
+    side: "left",
+    yPercent: 18,
     icon: GraduationCap,
   },
   {
@@ -71,7 +74,8 @@ const DNA_MILESTONE_NODES: {
     sublabel: "4 Core Disciplines",
     targetId: "milestone-projects",
     accent: "#06B6D4",
-    xPercent: 38,
+    side: "right",
+    yPercent: 40,
     icon: Layers,
   },
   {
@@ -80,7 +84,8 @@ const DNA_MILESTONE_NODES: {
     sublabel: "Wet-Lab & Leadership",
     targetId: "milestone-internships",
     accent: "#F59E0B",
-    xPercent: 62,
+    side: "left",
+    yPercent: 62,
     icon: Briefcase,
   },
   {
@@ -89,7 +94,8 @@ const DNA_MILESTONE_NODES: {
     sublabel: "1st Place & Honors",
     targetId: "milestone-hackathons",
     accent: "#8B5CF6",
-    xPercent: 86,
+    side: "right",
+    yPercent: 84,
     icon: Trophy,
   },
 ];
@@ -102,279 +108,482 @@ const DISCIPLINE_ICONS: Record<ResearchDiscipline, typeof Wrench> = {
 };
 
 /**
- * Interactive Horizontal 3D-Shaded DNA Double-Helix with 4 Disulfide-Style Cross-Bonds (S—S)
- * for ACADEMICS, PROJECTS, INTERNSHIPS, and HACKATHONS.
- * Zooms in smoothly as the user scrolls past the microscope/About tribute.
+ * Interactive DNA Helix Milestone Overlay (used directly inside Hero's live 3D Cell portal
+ * when the visitor chooses MILESTONES).
  */
-function DNAHelixZoomMap({
+export function MilestonesDnaInteractiveOverlay({
+  cellProgress,
+  stageRawProgress,
+  activeBond,
+  onSelectBond,
+  stageContainerRef,
+  isActive,
+}: {
+  cellProgress: MotionValue<number>;
+  stageRawProgress: MotionValue<number>;
+  activeBond: MilestoneCategoryId | null;
+  onSelectBond: (id: MilestoneCategoryId | null) => void;
+  stageContainerRef: React.RefObject<HTMLDivElement | null>;
+  isActive: boolean;
+}) {
+  const reopenLockUntilRef = useRef<number>(0);
+  const [bondsInteractive, setBondsInteractive] = useState(false);
+  const [openTab, setOpenTab] = useState<MilestoneCategoryId | null>(null);
+  const [activeDiscipline, setActiveDiscipline] = useState<
+    "all" | ResearchDiscipline
+  >("all");
+  const [lightbox, setLightbox] = useState<LightboxState | null>(null);
+
+  const handleZoomOutToHub = useCallback(() => {
+    reopenLockUntilRef.current = Date.now() + 1400;
+    setOpenTab(null);
+
+    const el = stageContainerRef.current;
+    if (el) {
+      const rect = el.getBoundingClientRect();
+      const stageTop = rect.top + window.scrollY;
+      const scrollable = Math.max(0, el.offsetHeight - window.innerHeight);
+      // Smoothly return to p = 0.64 (Vertical DNA + MILESTONES Hub frame)
+      window.scrollTo({
+        top: stageTop + scrollable * 0.64,
+        behavior: "smooth",
+      });
+    }
+    // Keep activeBond active briefly so the white veil & camera unwind smoothly together
+    setTimeout(() => {
+      onSelectBond(null);
+    }, 520);
+  }, [onSelectBond, stageContainerRef]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (lightbox) setLightbox(null);
+        else if (openTab) handleZoomOutToHub();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [lightbox, openTab, handleZoomOutToHub]);
+
+  const handleSelectBond = (id: MilestoneCategoryId) => {
+    onSelectBond(id);
+    // If user is already past peak hub scroll, settle cleanly at the DNA hub so they can scroll into the clockwise zoom
+    if (stageRawProgress.get() > 0.78 && stageContainerRef.current) {
+      const rect = stageContainerRef.current.getBoundingClientRect();
+      const stageTop = rect.top + window.scrollY;
+      const scrollable = Math.max(
+        0,
+        stageContainerRef.current.offsetHeight - window.innerHeight
+      );
+      window.scrollTo({
+        top: stageTop + scrollable * 0.62,
+        behavior: "smooth",
+      });
+    }
+  };
+
+  useEffect(() => {
+    if (!isActive) {
+      setBondsInteractive(false);
+      setOpenTab(null);
+      return;
+    }
+    const sync = (val: number) => {
+      setBondsInteractive(val >= 0.45 && (activeBond ? val <= 0.85 : true));
+      if (val >= 0.91 && activeBond && Date.now() > reopenLockUntilRef.current) {
+        setOpenTab((prev) => prev ?? activeBond);
+      }
+    };
+    sync(stageRawProgress.get());
+    const unsub = stageRawProgress.on("change", sync);
+    return () => unsub();
+  }, [isActive, stageRawProgress, activeBond]);
+
+  // Keep pills visible at DNA hub (cellProgress ~0.52); fade out as clockwise 3D zoom begins (0.56 -> 0.72)
+  const overlayOpacity = useTransform(
+    cellProgress,
+    [0.26, 0.42, 0.58, 0.74],
+    [0, 1, 1, activeBond ? 0 : 1]
+  );
+  const overlayScale = useTransform(
+    cellProgress,
+    [0.26, 0.42, 0.58, 0.74],
+    [0.94, 1, 1, activeBond ? 1.24 : 1]
+  );
+
+  if (!isActive) return null;
+
+  const helixPositions = [27, 45, 63, 81];
+
+  return (
+    <>
+      {/* Subtle Optical Microscope Circular Aperture Ring */}
+      <motion.div
+        aria-hidden="true"
+        style={{ opacity: overlayOpacity }}
+        className="pointer-events-none absolute inset-0 z-[22] flex items-center justify-center"
+      >
+        <div className="h-[min(90vw,82vh)] w-[min(90vw,82vh)] rounded-full border border-[var(--hairline-strong)]/60 shadow-[inset_0_0_90px_rgba(6,182,212,0.06)]" />
+      </motion.div>
+
+      {/* Heading — MILESTONES with (Click & Scroll) inside Architectural 3D Backdrop Shape */}
+      <motion.div
+        style={{ opacity: overlayOpacity }}
+        className="pointer-events-none absolute top-5 left-1/2 z-[35] -translate-x-1/2 sm:top-7"
+      >
+        <div className="relative inline-flex items-center justify-center">
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 translate-x-1.5 translate-y-1.5 rounded-2xl bg-[var(--ink)]/20 dark:bg-black/65"
+          />
+          <div className="relative rounded-2xl border border-[var(--hairline-strong)] bg-[var(--surface)]/92 px-6 py-2 text-center shadow-xl backdrop-blur-xl sm:px-8 sm:py-2.5">
+            <h2 className="font-display text-xl font-bold tracking-[0.2em] text-[var(--ink)] uppercase sm:text-3xl">
+              MILESTONES
+            </h2>
+            <p className="mt-0.5 font-mono text-[10px] tracking-[0.14em] text-[var(--ink-subtle)] sm:text-[11px]">
+              (Click &amp; Scroll)
+            </p>
+          </div>
+        </div>
+      </motion.div>
+
+      {/* 4 Clean Clickable DNA Helix Point Anchors — Absolutely Centered Over the 3D Sticky Viewport */}
+      <motion.div
+        style={{ opacity: overlayOpacity, scale: overlayScale }}
+        className={`absolute inset-x-0 top-1/2 z-30 mx-auto mt-6 h-[460px] w-full max-w-5xl -translate-y-1/2 px-4 will-change-transform sm:h-[520px] sm:px-8 ${
+          bondsInteractive ? "pointer-events-auto" : "pointer-events-none"
+        }`}
+      >
+        {DNA_MILESTONE_NODES.map((node, idx) => {
+          const Icon = node.icon;
+          const selected = activeBond === node.id;
+          const isLeft = node.side === "left";
+          const topPct = helixPositions[idx] ?? 50;
+
+          return (
+            <div
+              key={node.id}
+              style={{ top: `${topPct}%` }}
+              className="pointer-events-none absolute inset-x-0 -translate-y-1/2"
+            >
+              <span
+                aria-hidden="true"
+                className={`absolute top-1/2 left-1/2 hidden -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[var(--canvas)] transition-transform duration-300 sm:block ${
+                  selected ? "h-5 w-5 scale-110" : "h-3.5 w-3.5"
+                }`}
+                style={{
+                  backgroundColor: node.accent,
+                  boxShadow: selected
+                    ? `0 0 24px ${node.accent}, 0 0 8px #ffffff`
+                    : `0 0 14px ${node.accent}`,
+                }}
+              />
+
+              <span
+                aria-hidden="true"
+                className={`absolute top-1/2 hidden h-[1.5px] -translate-y-1/2 border-t-2 border-dashed sm:block ${
+                  isLeft ? "right-1/2 left-[24%]" : "right-[24%] left-1/2"
+                }`}
+                style={{ borderColor: node.accent }}
+              />
+
+              <button
+                type="button"
+                onClick={() => handleSelectBond(node.id)}
+                className={`pointer-events-auto absolute top-1/2 inline-flex -translate-y-1/2 cursor-pointer items-center gap-2.5 rounded-full border px-4 py-2.5 backdrop-blur-md transition-all duration-300 sm:px-5 ${
+                  isLeft
+                    ? "left-3 sm:right-[76%] sm:left-auto sm:flex-row-reverse"
+                    : "right-3 sm:right-auto sm:left-[76%]"
+                } ${
+                  selected
+                    ? "scale-[1.07] border-[var(--ink)] bg-[var(--ink)] text-[var(--canvas)] shadow-2xl"
+                    : "border-[var(--hairline-strong)] bg-[var(--surface)]/85 text-[var(--ink)] shadow-lg hover:scale-[1.04] hover:border-[var(--ink)]"
+                }`}
+              >
+                <Icon
+                  className="h-4 w-4 shrink-0"
+                  style={{ color: selected ? "var(--canvas)" : node.accent }}
+                />
+                <span className="font-display text-xs font-bold tracking-[0.12em] uppercase sm:text-sm">
+                  {node.label}
+                </span>
+              </button>
+            </div>
+          );
+        })}
+      </motion.div>
+
+      {/* Exclusive Single-Milestone Tab Overlay -> Zooms Out to MILESTONES Hub at End of Scroll */}
+      <AnimatePresence>
+        {openTab && (
+          <ExclusiveMilestoneTabOverlay
+            tabId={openTab}
+            activeDiscipline={activeDiscipline}
+            onChangeDiscipline={setActiveDiscipline}
+            onOpenLightbox={setLightbox}
+            onZoomOutToHub={handleZoomOutToHub}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Lightbox Modal */}
+      <AnimatePresence>
+        {lightbox && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[85] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+            onClick={() => setLightbox(null)}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 10 }}
+              transition={{ duration: 0.22 }}
+              onClick={(e) => e.stopPropagation()}
+              className="editorial-card max-h-[90vh] w-full max-w-4xl overflow-hidden rounded-3xl p-4 sm:p-6"
+            >
+              <div className="flex items-start justify-between gap-4 pb-3">
+                <div>
+                  <h3 className="font-display text-lg font-semibold text-[var(--ink)] sm:text-xl">
+                    {lightbox.title}
+                  </h3>
+                  <p className="mt-0.5 text-xs text-[var(--ink-muted)] sm:text-sm">
+                    {lightbox.caption}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setLightbox(null)}
+                  aria-label="Close image preview"
+                  className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--hairline)] text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-[var(--hairline)] bg-black/10">
+                <Image
+                  src={lightbox.src}
+                  alt={lightbox.title}
+                  fill
+                  sizes="(max-width: 1024px) 95vw, 900px"
+                  className="object-contain"
+                />
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  );
+}
+
+/**
+ * Reduced-Motion Accessible Fallback Panel with Vertical DNA Double-Helix
+ */
+function VerticalDNAFallbackPanel({
   activeId,
   onSelectBond,
 }: {
-  activeId: MilestoneCategoryId;
+  activeId: MilestoneCategoryId | null;
   onSelectBond: (id: MilestoneCategoryId, targetId: string) => void;
 }) {
-  const mapRef = useRef<HTMLDivElement>(null);
-  const prefersReduced = useReducedMotion();
-
-  const { scrollYProgress: rawZoom } = useScroll({
-    target: mapRef,
-    offset: ["start 95%", "start 22%"],
-  });
-
-  const smoothZoom = useSpring(rawZoom, {
-    stiffness: 110,
-    damping: 22,
-    mass: 0.45,
-  });
-
-  const stageScale = useTransform(smoothZoom, [0, 1], [0.74, 1]);
-  const stageOpacity = useTransform(smoothZoom, [0, 0.45, 1], [0.15, 0.85, 1]);
-  const stageY = useTransform(smoothZoom, [0, 1], [48, 0]);
-  const strandDraw = useTransform(smoothZoom, [0.05, 0.9], [0.15, 1]);
-
   return (
-    <div ref={mapRef} className="relative">
-      <motion.div
-        style={
-          prefersReduced
-            ? {}
-            : {
-                scale: stageScale,
-                opacity: stageOpacity,
-                y: stageY,
-              }
-        }
-        className="editorial-card relative overflow-hidden rounded-[2rem] p-6 will-change-transform sm:p-10"
-      >
-        {/* Subtle Molecular Background Grid */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-[0.04]"
-          style={{
-            backgroundImage:
-              "radial-gradient(circle, var(--ink) 1px, transparent 1px)",
-            backgroundSize: "24px 24px",
-          }}
-        />
+    <div className="editorial-card relative overflow-hidden rounded-[2rem] border border-violet-500/20 bg-[var(--surface)]/92 p-5 shadow-2xl backdrop-blur-md sm:p-8">
+      {/* Subtle Inner Cellular Nucleus Radial Glow */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(circle at 50% 50%, rgba(139,92,246,0.08) 0%, rgba(6,182,212,0.04) 48%, transparent 78%)",
+        }}
+      />
 
-        {/* Header */}
-        <div className="relative z-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div>
-            <span className="font-mono text-[11px] tracking-[0.18em] text-[var(--ink-subtle)] uppercase">
-              Molecular Progression · Disulfide Cross-Linked
-            </span>
-            <h2 className="font-display mt-2 text-3xl font-semibold tracking-tight text-[var(--ink)] sm:text-5xl">
-              Milestones
-            </h2>
-          </div>
-          <p className="max-w-sm font-mono text-xs leading-relaxed text-[var(--ink-muted)]">
-            Four distinct pillars linked across the double helix via{" "}
-            <span className="font-semibold text-[var(--ink)]">— S — S —</span>{" "}
-            molecular bridges. Select any bond to jump directly.
-          </p>
+      {/* Header */}
+      <div className="relative z-10 flex flex-col justify-between gap-2 border-b border-[var(--hairline)] pb-4 sm:flex-row sm:items-end">
+        <div>
+          <span className="font-mono text-[10px] tracking-[0.18em] text-[var(--ink-subtle)] uppercase">
+            Inside the Cell · Vertical DNA Architecture
+          </span>
+          <h2 className="font-display mt-1 text-2xl font-semibold tracking-tight text-[var(--ink)] sm:text-4xl">
+            Milestones
+          </h2>
         </div>
+        <p className="font-mono text-[11px] text-[var(--ink-muted)]">
+          Click any <span className="font-semibold text-[var(--ink)]">S — S</span>{" "}
+          cross-bond on the helix to jump
+        </p>
+      </div>
 
-        {/* Desktop Interactive DNA Double-Helix + 4 Disulfide Bond Bridges */}
-        <div className="relative z-10 mt-10 hidden h-[290px] w-full select-none lg:block">
-          {/* Double Helix SVG */}
-          <svg
-            viewBox="0 0 1000 260"
-            preserveAspectRatio="none"
-            className="h-full w-full overflow-visible"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <defs>
-              <linearGradient id="helixStrandA" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#10B981" />
-                <stop offset="35%" stopColor="#06B6D4" />
-                <stop offset="68%" stopColor="#F59E0B" />
-                <stop offset="100%" stopColor="#8B5CF6" />
-              </linearGradient>
-              <linearGradient id="helixStrandB" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="var(--ink)" stopOpacity="0.28" />
-                <stop offset="50%" stopColor="var(--ink)" stopOpacity="0.52" />
-                <stop offset="100%" stopColor="var(--ink)" stopOpacity="0.28" />
-              </linearGradient>
-            </defs>
+      {/* Desktop & Mobile Vertical DNA Helix Interactive Structure */}
+      <div className="relative z-10 mx-auto mt-6 h-[430px] w-full max-w-3xl select-none sm:h-[470px]">
+        {/* Vertical 3D-Shaded DNA Double-Helix SVG down the Center (Mobile: Left-Aligned at 22%, Desktop: Center 50%) */}
+        <svg
+          viewBox="0 0 260 520"
+          preserveAspectRatio="none"
+          className="absolute top-0 bottom-0 left-[18%] h-full w-[140px] -translate-x-1/2 sm:left-1/2 sm:w-[220px]"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <defs>
+            <linearGradient id="vHelixStrandA" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#10B981" />
+              <stop offset="35%" stopColor="#06B6D4" />
+              <stop offset="68%" stopColor="#F59E0B" />
+              <stop offset="100%" stopColor="#8B5CF6" />
+            </linearGradient>
+            <linearGradient id="vHelixStrandB" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="var(--ink)" stopOpacity="0.26" />
+              <stop offset="50%" stopColor="var(--ink)" stopOpacity="0.52" />
+              <stop offset="100%" stopColor="var(--ink)" stopOpacity="0.26" />
+            </linearGradient>
+          </defs>
 
-            {/* Minor Base-Pair Rungs along the Helix */}
-            {[80, 110, 195, 225, 255, 325, 355, 435, 465, 495, 565, 595, 675, 705, 735, 805, 835, 915].map(
-              (x) => {
-                const phase = (x / 1000) * Math.PI * 4;
-                const y1 = 130 + Math.sin(phase) * 76;
-                const y2 = 130 - Math.sin(phase) * 76;
-                return (
-                  <line
-                    key={x}
-                    x1={x}
-                    y1={y1}
-                    x2={x}
-                    y2={y2}
-                    stroke="var(--ink)"
-                    strokeOpacity="0.13"
-                    strokeWidth="1.5"
-                    strokeDasharray="3 4"
-                  />
-                );
-              }
-            )}
-
-            {/* Back Sugar-Phosphate Backbone Strand */}
-            <motion.path
-              style={prefersReduced ? {} : { pathLength: strandDraw }}
-              d="M 20 130 C 85 210, 195 210, 260 130 C 325 50, 435 50, 500 130 C 565 210, 675 210, 740 130 C 805 50, 915 50, 980 130"
-              fill="none"
-              stroke="url(#helixStrandB)"
-              strokeWidth="4.5"
-              strokeLinecap="round"
-            />
-
-            {/* Front Sugar-Phosphate Backbone Strand */}
-            <motion.path
-              style={prefersReduced ? {} : { pathLength: strandDraw }}
-              d="M 20 130 C 85 50, 195 50, 260 130 C 325 210, 435 210, 500 130 C 565 50, 675 50, 740 130 C 805 210, 915 210, 980 130"
-              fill="none"
-              stroke="url(#helixStrandA)"
-              strokeWidth="5.5"
-              strokeLinecap="round"
-            />
-
-            {/* 4 Major Disulfide-Style Cross-Bond Bridges (S—S) */}
-            {DNA_MILESTONE_NODES.map((node) => {
-              const x = node.xPercent * 10;
-              return (
-                <g key={node.id}>
-                  {/* Vertical Covalent Disulfide Bridge connecting Top & Bottom Helix Strands */}
-                  <line
-                    x1={x}
-                    y1="56"
-                    x2={x}
-                    y2="204"
-                    stroke={node.accent}
-                    strokeWidth="2.5"
-                    strokeDasharray="5 4"
-                    strokeOpacity="0.7"
-                  />
-                  {/* Upper Sulfur Atom Node */}
-                  <circle
-                    cx={x}
-                    cy="56"
-                    r="6"
-                    fill="var(--surface)"
-                    stroke={node.accent}
-                    strokeWidth="2.5"
-                  />
-                  {/* Lower Sulfur Atom Node */}
-                  <circle
-                    cx={x}
-                    cy="204"
-                    r="6"
-                    fill="var(--surface)"
-                    stroke={node.accent}
-                    strokeWidth="2.5"
-                  />
-                </g>
-              );
-            })}
-          </svg>
-
-          {/* 4 Interactive Disulfide-Bond Milestone Cards Seated Directly Over the Bridges */}
-          {DNA_MILESTONE_NODES.map((node) => {
-            const Icon = node.icon;
-            const isActive = activeId === node.id;
+          {/* Horizontal Base-Pair Nucleotide Rungs */}
+          {Array.from({ length: 22 }, (_, i) => {
+            const y = 26 + i * 22;
+            const phase = (y / 520) * Math.PI * 4;
+            const x1 = 130 + Math.sin(phase) * 58;
+            const x2 = 130 - Math.sin(phase) * 58;
             return (
-              <button
-                key={node.id}
-                type="button"
-                onClick={() => onSelectBond(node.id, node.targetId)}
-                style={{ left: `${node.xPercent}%` }}
-                className={`group absolute top-1/2 -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-2xl border px-4 py-3 text-left transition-all duration-300 ${
-                  isActive
-                    ? "scale-105 border-[var(--ink)] bg-[var(--ink)] text-[var(--canvas)] shadow-xl"
-                    : "border-[var(--hairline-strong)] bg-[var(--surface)] text-[var(--ink)] shadow-md hover:-translate-y-[54%] hover:border-[var(--ink)]"
-                }`}
-              >
-                {/* — S — S — Covalent Bond Tag */}
-                <div className="flex items-center justify-between gap-2.5">
-                  <span
-                    className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[9.5px] font-semibold tracking-widest uppercase"
-                    style={{
-                      backgroundColor: isActive
-                        ? "rgba(255,255,255,0.16)"
-                        : `${node.accent}1A`,
-                      color: isActive ? "var(--canvas)" : node.accent,
-                    }}
-                  >
-                    S — S
-                  </span>
-                  <Icon
-                    className="h-3.5 w-3.5 opacity-80"
-                    style={{ color: isActive ? "var(--canvas)" : node.accent }}
-                  />
-                </div>
-                <p className="font-display mt-2 text-sm font-bold tracking-[0.08em] whitespace-nowrap uppercase">
-                  {node.label}
-                </p>
-                <p
-                  className={`mt-0.5 font-mono text-[10px] whitespace-nowrap ${
-                    isActive ? "opacity-75" : "text-[var(--ink-subtle)]"
-                  }`}
-                >
-                  {node.sublabel}
-                </p>
-              </button>
+              <line
+                key={y}
+                x1={x1}
+                y1={y}
+                x2={x2}
+                y2={y}
+                stroke="var(--ink)"
+                strokeOpacity="0.16"
+                strokeWidth="1.6"
+                strokeDasharray="3 4"
+              />
             );
           })}
-        </div>
 
-        {/* Mobile / Tablet Compact Helix Bond Selector */}
-        <div className="relative z-10 mt-7 grid grid-cols-2 gap-2.5 lg:hidden">
+          {/* Back Vertical Sugar-Phosphate Strand */}
+          <path
+            d="M 130 12 C 206 54, 206 118, 130 160 C 54 202, 54 266, 130 308 C 206 350, 206 414, 130 456 C 102 474, 92 492, 130 510"
+            fill="none"
+            stroke="url(#vHelixStrandB)"
+            strokeWidth="5"
+            strokeLinecap="round"
+          />
+
+          {/* Front Vertical Sugar-Phosphate Strand */}
+          <path
+            d="M 130 12 C 54 54, 54 118, 130 160 C 206 202, 206 266, 130 308 C 54 350, 54 414, 130 456 C 158 474, 168 492, 130 510"
+            fill="none"
+            stroke="url(#vHelixStrandA)"
+            strokeWidth="6"
+            strokeLinecap="round"
+          />
+
+          {/* 4 Major Covalent Disulfide-Style Cross-Bond Bridges Across the Vertical Helix */}
           {DNA_MILESTONE_NODES.map((node) => {
-            const Icon = node.icon;
-            const isActive = activeId === node.id;
+            const y = (node.yPercent / 100) * 520;
             return (
-              <button
-                key={node.id}
-                type="button"
-                onClick={() => onSelectBond(node.id, node.targetId)}
-                className={`flex cursor-pointer flex-col items-start rounded-2xl border p-3.5 text-left transition-all ${
-                  isActive
-                    ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--canvas)] shadow-lg"
-                    : "border-[var(--hairline-strong)] bg-[var(--surface-subtle)] text-[var(--ink)]"
-                }`}
-              >
-                <div className="flex w-full items-center justify-between">
-                  <span
-                    className="rounded-full px-2 py-0.5 font-mono text-[9px] font-semibold"
-                    style={{
-                      backgroundColor: isActive
-                        ? "rgba(255,255,255,0.16)"
-                        : `${node.accent}1C`,
-                      color: isActive ? "var(--canvas)" : node.accent,
-                    }}
-                  >
-                    S — S
-                  </span>
-                  <Icon
-                    className="h-3.5 w-3.5"
-                    style={{ color: isActive ? "var(--canvas)" : node.accent }}
-                  />
-                </div>
-                <p className="font-display mt-2 text-sm font-bold tracking-[0.06em] uppercase">
-                  {node.label}
-                </p>
-                <p
-                  className={`mt-0.5 font-mono text-[10px] ${
-                    isActive ? "opacity-75" : "text-[var(--ink-subtle)]"
-                  }`}
-                >
-                  {node.sublabel}
-                </p>
-              </button>
+              <g key={node.id}>
+                <line
+                  x1="68"
+                  y1={y}
+                  x2="192"
+                  y2={y}
+                  stroke={node.accent}
+                  strokeWidth="2.5"
+                  strokeDasharray="5 4"
+                />
+                <circle
+                  cx="68"
+                  cy={y}
+                  r="6"
+                  fill="var(--surface)"
+                  stroke={node.accent}
+                  strokeWidth="2.5"
+                />
+                <circle
+                  cx="192"
+                  cy={y}
+                  r="6"
+                  fill="var(--surface)"
+                  stroke={node.accent}
+                  strokeWidth="2.5"
+                />
+              </g>
             );
           })}
-        </div>
-      </motion.div>
+        </svg>
+
+        {/* 4 Interactive Milestone Bond Nodes Branching Off the Vertical DNA Helix */}
+        {DNA_MILESTONE_NODES.map((node) => {
+          const Icon = node.icon;
+          const isActive = activeId === node.id;
+          const isLeft = node.side === "left";
+
+          return (
+            <button
+              key={node.id}
+              type="button"
+              onClick={() => onSelectBond(node.id, node.targetId)}
+              style={{ top: `${node.yPercent}%` }}
+              className={`group absolute -translate-y-1/2 cursor-pointer rounded-2xl border px-4 py-2.5 text-left transition-all duration-300 ${
+                /* Mobile: all branch cleanly to the right of the left-aligned helix; Desktop: alternate left/right */
+                isLeft
+                  ? "left-[36%] right-2 sm:right-[57%] sm:left-4 sm:text-right"
+                  : "left-[36%] right-2 sm:right-4 sm:left-[57%] sm:text-left"
+              } ${
+                isActive
+                  ? "scale-[1.03] border-[var(--ink)] bg-[var(--ink)] text-[var(--canvas)] shadow-xl"
+                  : "border-[var(--hairline-strong)] bg-[var(--surface)] text-[var(--ink)] shadow-md hover:scale-[1.02] hover:border-[var(--ink)]"
+              }`}
+            >
+              {/* — S — S — Covalent Connector Line to Vertical DNA Center */}
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute top-1/2 hidden h-[2px] w-8 -translate-y-1/2 sm:block ${
+                  isLeft ? "-right-8" : "-left-8"
+                }`}
+                style={{ backgroundColor: node.accent }}
+              />
+
+              <div
+                className={`flex items-center justify-between gap-2 ${
+                  isLeft ? "sm:flex-row-reverse" : ""
+                }`}
+              >
+                <span
+                  className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[9px] font-bold tracking-widest uppercase"
+                  style={{
+                    backgroundColor: isActive
+                      ? "rgba(255,255,255,0.16)"
+                      : `${node.accent}1C`,
+                    color: isActive ? "var(--canvas)" : node.accent,
+                  }}
+                >
+                  S — S
+                </span>
+                <Icon
+                  className="h-3.5 w-3.5"
+                  style={{ color: isActive ? "var(--canvas)" : node.accent }}
+                />
+              </div>
+
+              <p className="font-display mt-1 text-sm font-bold tracking-[0.08em] uppercase sm:text-base">
+                {node.label}
+              </p>
+              <p
+                className={`font-mono text-[10px] ${
+                  isActive ? "opacity-75" : "text-[var(--ink-subtle)]"
+                }`}
+              >
+                {node.sublabel}
+              </p>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -699,153 +908,119 @@ function ProjectCard({
 }
 
 /**
- * Separate Standalone Milestone Pillar Section Anchored by a Disulfide-Style Cross-Bond Node on the Vertical Helix Spine
+ * Dedicated Exclusive Milestone Tab View — Displays ONLY the Selected Milestone
+ * and smoothly Zooms Out back to the 3D DNA Milestones Hub when scrolled to the bottom.
  */
-function DisulfideMilestoneSection({
-  id,
-  label,
-  eyebrow,
-  accent,
-  icon: Icon,
-  children,
+function ExclusiveMilestoneTabOverlay({
+  tabId,
+  activeDiscipline,
+  onChangeDiscipline,
+  onOpenLightbox,
+  onZoomOutToHub,
 }: {
-  id: string;
-  label: string;
-  eyebrow: string;
-  accent: string;
-  icon: typeof GraduationCap;
-  children: React.ReactNode;
+  tabId: MilestoneCategoryId;
+  activeDiscipline: "all" | ResearchDiscipline;
+  onChangeDiscipline: (d: "all" | ResearchDiscipline) => void;
+  onOpenLightbox: (img: LightboxState) => void;
+  onZoomOutToHub: () => void;
 }) {
-  return (
-    <section id={id} className="relative scroll-mt-10 pl-8 sm:pl-16">
-      {/* Disulfide-Bond Covalent Junction Node on the Left DNA Spine */}
-      <div
-        aria-hidden="true"
-        className="absolute top-2 left-0 flex -translate-x-1/2 items-center"
-      >
-        <span
-          className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-[var(--canvas)] shadow-md"
-          style={{ backgroundColor: accent }}
-        >
-          <span className="h-2 w-2 rounded-full bg-white" />
-        </span>
-        {/* Horizontal — S — S — Bond Connector */}
-        <span
-          className="hidden h-[2px] w-7 sm:inline-block"
-          style={{
-            background: `linear-gradient(90deg, ${accent}, transparent)`,
-          }}
-        />
-      </div>
+  const scrollBoxRef = useRef<HTMLDivElement>(null);
+  const exitTriggeredRef = useRef(false);
+  const exitProgressMV = useMotionValue(0);
 
-      {/* Distinct Milestone Pillar Heading */}
-      <div className="mb-6 flex flex-wrap items-center gap-3">
-        <span
-          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[10px] font-bold tracking-[0.16em] uppercase"
-          style={{
-            backgroundColor: `${accent}1A`,
-            color: accent,
-          }}
-        >
-          <Icon className="h-3.5 w-3.5" />
-          <span>S — S BOND · {eyebrow}</span>
-        </span>
-      </div>
-      <h3 className="font-display mb-6 text-3xl font-bold tracking-[0.06em] text-[var(--ink)] uppercase sm:text-4xl">
-        {label}
-      </h3>
+  const tabScale = useTransform(exitProgressMV, [0, 1], [1, 0.86]);
+  const tabOpacity = useTransform(exitProgressMV, [0, 1], [1, 0]);
+  const barScaleX = useTransform(exitProgressMV, [0, 1], [0.08, 1]);
 
-      {children}
-    </section>
-  );
-}
-
-export function Milestones() {
-  const spineContainerRef = useRef<HTMLDivElement>(null);
-  const prefersReduced = useReducedMotion();
-  const [activeBond, setActiveBond] = useState<MilestoneCategoryId>("academic");
-  const [activeDiscipline, setActiveDiscipline] = useState<
-    "all" | ResearchDiscipline
-  >("all");
-  const [lightbox, setLightbox] = useState<LightboxState | null>(null);
-
-  const { scrollYProgress } = useScroll({
-    target: spineContainerRef,
-    offset: ["start 80%", "end 70%"],
-  });
-
-  const spineScaleY = useTransform(scrollYProgress, [0, 1], [0, 1]);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setLightbox(null);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-
-  const handleSelectBond = (id: MilestoneCategoryId, targetId: string) => {
-    setActiveBond(id);
-    const el = document.getElementById(targetId);
-    el?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
-
+  const meta =
+    DNA_MILESTONE_NODES.find((n) => n.id === tabId) ?? DNA_MILESTONE_NODES[0];
   const filteredProjects =
     activeDiscipline === "all"
       ? RESEARCH_PROJECTS
       : RESEARCH_PROJECTS.filter((p) => p.discipline === activeDiscipline);
 
+  // Lock background page scroll while inside the dedicated Milestone Tab
+  useEffect(() => {
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    if (scrollBoxRef.current) {
+      scrollBoxRef.current.scrollTop = 0;
+    }
+    exitTriggeredRef.current = false;
+    exitProgressMV.set(0);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [tabId, exitProgressMV]);
+
+  // Monitor scroll inside the exclusive Tab -> Zoom Out back to 3D Milestones Hub at the bottom
+  const handleTabScroll = () => {
+    const el = scrollBoxRef.current;
+    if (!el || exitTriggeredRef.current) return;
+
+    const maxScroll = Math.max(1, el.scrollHeight - el.clientHeight);
+    const distFromBottom = maxScroll - el.scrollTop;
+    const zoneHeight = 190;
+
+    if (distFromBottom <= zoneHeight) {
+      const ratio = Math.min(1, Math.max(0, 1 - distFromBottom / zoneHeight));
+      exitProgressMV.set(ratio);
+      if (ratio >= 0.92) {
+        exitTriggeredRef.current = true;
+        onZoomOutToHub();
+      }
+    } else {
+      exitProgressMV.set(0);
+    }
+  };
+
   return (
-    <section id="milestones" className="relative py-20 sm:py-28">
-      <div className="mx-auto max-w-6xl px-5 sm:px-8">
-        {/* 1. Scroll-Driven Zoom-In DNA Double-Helix Map with 4 Disulfide Cross-Bonds */}
-        <DNAHelixZoomMap
-          activeId={activeBond}
-          onSelectBond={handleSelectBond}
-        />
+    <motion.div
+      ref={scrollBoxRef}
+      data-lenis-prevent
+      onScroll={handleTabScroll}
+      initial={{ opacity: 0, scale: 0.985 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.97 }}
+      transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+      className="fixed inset-0 z-[75] overflow-y-auto bg-[var(--canvas)]"
+    >
+      <motion.div
+        style={{ scale: tabScale, opacity: tabOpacity }}
+        className="mx-auto flex min-h-[calc(100svh+240px)] max-w-6xl flex-col justify-between px-5 pt-6 pb-10 will-change-transform sm:px-8 sm:pt-10"
+      >
+        <div>
+          {/* Exclusive Header — Shows ONLY Active Milestone & Quick Zoom-Out Button */}
+          <div className="mb-8 flex items-center justify-between gap-4 border-b border-[var(--hairline)] pb-5">
+            <div className="flex items-center gap-3">
+              <span
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--hairline-strong)] shadow-sm"
+                style={{ backgroundColor: `${meta.accent}1A`, color: meta.accent }}
+              >
+                <meta.icon className="h-4 w-4" />
+              </span>
+              <h3 className="font-display text-2xl font-bold tracking-[0.12em] text-[var(--ink)] uppercase sm:text-3xl">
+                {meta.label}
+              </h3>
+            </div>
 
-        {/* 2. Four Separate, Standalone Milestone Sections Connected Along a Vertical Helix Spine */}
-        <div
-          ref={spineContainerRef}
-          className="relative mt-16 space-y-20 sm:mt-20 sm:space-y-24"
-        >
-          {/* Background Vertical DNA Helix Rail */}
-          <div
-            aria-hidden="true"
-            className="absolute top-3 bottom-3 left-0 w-[2px] -translate-x-1/2 rounded-full bg-[var(--hairline-strong)]"
-          />
-          {/* Animated Scroll-Growing Multi-Gradient Molecular Backbone */}
-          <motion.div
-            aria-hidden="true"
-            style={{
-              scaleY: prefersReduced ? 1 : spineScaleY,
-              transformOrigin: "top",
-              background:
-                "linear-gradient(180deg, #10B981 0%, #06B6D4 35%, #F59E0B 68%, #8B5CF6 100%)",
-            }}
-            className="absolute top-3 bottom-3 left-0 w-[2.5px] -translate-x-1/2 rounded-full"
-          />
+            <button
+              type="button"
+              onClick={onZoomOutToHub}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--hairline-strong)] bg-[var(--surface)] px-4 py-2 font-mono text-xs font-medium text-[var(--ink)] shadow-sm transition-colors hover:border-[var(--ink)]"
+            >
+              <ArrowUp className="h-3.5 w-3.5" />
+              <span>MILESTONES</span>
+            </button>
+          </div>
 
-          {/* MILESTONE 1: ACADEMICS */}
-          <DisulfideMilestoneSection
-            id="milestone-academics"
-            label="ACADEMICS"
-            eyebrow="Academic Journey"
-            accent="#10B981"
-            icon={GraduationCap}
-          >
+          {/* Strict Single-Milestone Content */}
+          {tabId === "academic" && (
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-              {ACADEMIC_JOURNEY.map((item, idx) => (
-                <motion.article
+              {ACADEMIC_JOURNEY.map((item) => (
+                <article
                   key={item.id}
-                  initial={prefersReduced ? false : { opacity: 0, y: 18 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.2 }}
-                  transition={{
-                    duration: 0.5,
-                    delay: idx * 0.08,
-                    ease: [0.16, 1, 0.3, 1],
-                  }}
                   className="editorial-card flex flex-col justify-between rounded-3xl p-6 sm:p-7"
                 >
                   <div>
@@ -885,85 +1060,64 @@ export function Milestones() {
                       </span>
                     ))}
                   </div>
-                </motion.article>
+                </article>
               ))}
             </div>
-          </DisulfideMilestoneSection>
+          )}
 
-          {/* MILESTONE 2: PROJECTS (With 4 Sub-Discipline Filter Pills) */}
-          <DisulfideMilestoneSection
-            id="milestone-projects"
-            label="PROJECTS"
-            eyebrow="Projects & Research"
-            accent="#06B6D4"
-            icon={Layers}
-          >
-            {/* 4 Sub-Disciplines */}
-            <div className="mb-7 flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => setActiveDiscipline("all")}
-                className={`cursor-pointer rounded-full border px-4 py-1.5 font-mono text-xs font-medium transition-colors ${
-                  activeDiscipline === "all"
-                    ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--canvas)]"
-                    : "border-[var(--hairline-strong)] bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)]"
-                }`}
-              >
-                All Domains
-              </button>
-              {RESEARCH_DISCIPLINES.map((discipline) => {
-                const Icon = DISCIPLINE_ICONS[discipline];
-                const selected = activeDiscipline === discipline;
-                return (
-                  <button
-                    key={discipline}
-                    type="button"
-                    onClick={() => setActiveDiscipline(discipline)}
-                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-4 py-1.5 font-mono text-xs font-medium transition-colors ${
-                      selected
-                        ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--canvas)]"
-                        : "border-[var(--hairline-strong)] bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)]"
-                    }`}
-                  >
-                    <Icon className="h-3.5 w-3.5" />
-                    <span>{discipline}</span>
-                  </button>
-                );
-              })}
-            </div>
+          {tabId === "projects" && (
+            <>
+              <div className="mb-7 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => onChangeDiscipline("all")}
+                  className={`cursor-pointer rounded-full border px-4 py-1.5 font-mono text-xs font-medium transition-colors ${
+                    activeDiscipline === "all"
+                      ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--canvas)]"
+                      : "border-[var(--hairline-strong)] bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                  }`}
+                >
+                  All Domains
+                </button>
+                {RESEARCH_DISCIPLINES.map((discipline) => {
+                  const Icon = DISCIPLINE_ICONS[discipline];
+                  const selected = activeDiscipline === discipline;
+                  return (
+                    <button
+                      key={discipline}
+                      type="button"
+                      onClick={() => onChangeDiscipline(discipline)}
+                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-4 py-1.5 font-mono text-xs font-medium transition-colors ${
+                        selected
+                          ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--canvas)]"
+                          : "border-[var(--hairline-strong)] bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                      <span>{discipline}</span>
+                    </button>
+                  );
+                })}
+              </div>
 
-            <div className="space-y-6">
-              {filteredProjects.map((project, idx) => (
-                <ProjectCard
-                  key={project.id}
-                  project={project}
-                  index={idx}
-                  onOpenLightbox={setLightbox}
-                />
-              ))}
-            </div>
-          </DisulfideMilestoneSection>
+              <div className="space-y-6">
+                {filteredProjects.map((project, idx) => (
+                  <ProjectCard
+                    key={project.id}
+                    project={project}
+                    index={idx}
+                    onOpenLightbox={onOpenLightbox}
+                  />
+                ))}
+              </div>
+            </>
+          )}
 
-          {/* MILESTONE 3: INTERNSHIPS */}
-          <DisulfideMilestoneSection
-            id="milestone-internships"
-            label="INTERNSHIPS"
-            eyebrow="Internships & Experience"
-            accent="#F59E0B"
-            icon={Briefcase}
-          >
+          {tabId === "internships" && (
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-              {INTERNSHIPS_EXPERIENCE.map((exp, idx) => (
-                <motion.article
+              {INTERNSHIPS_EXPERIENCE.map((exp) => (
+                <article
                   key={exp.id}
-                  initial={prefersReduced ? false : { opacity: 0, y: 18 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.2 }}
-                  transition={{
-                    duration: 0.5,
-                    delay: idx * 0.06,
-                    ease: [0.16, 1, 0.3, 1],
-                  }}
                   className="editorial-card flex flex-col justify-between rounded-2xl p-6"
                 >
                   <div>
@@ -996,31 +1150,16 @@ export function Milestones() {
                       </span>
                     ))}
                   </div>
-                </motion.article>
+                </article>
               ))}
             </div>
-          </DisulfideMilestoneSection>
+          )}
 
-          {/* MILESTONE 4: HACKATHONS */}
-          <DisulfideMilestoneSection
-            id="milestone-hackathons"
-            label="HACKATHONS"
-            eyebrow="Hackathons & Achievements"
-            accent="#8B5CF6"
-            icon={Trophy}
-          >
+          {tabId === "hackathons" && (
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-              {HACKATHONS_ACHIEVEMENTS.map((ach, idx) => (
-                <motion.article
+              {HACKATHONS_ACHIEVEMENTS.map((ach) => (
+                <article
                   key={ach.id}
-                  initial={prefersReduced ? false : { opacity: 0, y: 18 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.2 }}
-                  transition={{
-                    duration: 0.5,
-                    delay: idx * 0.06,
-                    ease: [0.16, 1, 0.3, 1],
-                  }}
                   className="editorial-card flex flex-col justify-between rounded-2xl p-6"
                 >
                   <div>
@@ -1054,7 +1193,7 @@ export function Milestones() {
                         <button
                           type="button"
                           onClick={() =>
-                            setLightbox({
+                            onOpenLightbox({
                               src: "/images/zenix-bio-certificate.jpg",
                               title:
                                 "1st Place Certificate — Zenix Bio Hackathon 01",
@@ -1081,63 +1220,65 @@ export function Milestones() {
                       )}
                     </div>
                   )}
-                </motion.article>
+                </article>
               ))}
             </div>
-          </DisulfideMilestoneSection>
+          )}
         </div>
-      </div>
 
-      {/* Lightbox Modal */}
-      <AnimatePresence>
-        {lightbox && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[85] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
-            onClick={() => setLightbox(null)}
-          >
+        {/* Bottom End-of-Scroll Zoom-Out Zone -> Automatically Zooms Out Back to 3D MILESTONES Hub */}
+        <div className="mt-16 flex flex-col items-center justify-center pt-16 pb-12 text-center">
+          <div className="h-1 w-40 overflow-hidden rounded-full bg-[var(--hairline-strong)]">
             <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              transition={{ duration: 0.22 }}
-              onClick={(e) => e.stopPropagation()}
-              className="editorial-card max-h-[90vh] w-full max-w-4xl overflow-hidden rounded-3xl p-4 sm:p-6"
-            >
-              <div className="flex items-start justify-between gap-4 pb-3">
-                <div>
-                  <h3 className="font-display text-lg font-semibold text-[var(--ink)] sm:text-xl">
-                    {lightbox.title}
-                  </h3>
-                  <p className="mt-0.5 text-xs text-[var(--ink-muted)] sm:text-sm">
-                    {lightbox.caption}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setLightbox(null)}
-                  aria-label="Close image preview"
-                  className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--hairline)] text-[var(--ink-muted)] hover:text-[var(--ink)]"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
+              style={{ scaleX: barScaleX, transformOrigin: "left", backgroundColor: meta.accent }}
+              className="h-full w-full rounded-full"
+            />
+          </div>
+          <p className="mt-3 font-mono text-[11px] tracking-[0.18em] text-[var(--ink-subtle)] uppercase">
+            Scroll End · Zoom Out to Milestones
+          </p>
+        </div>
+      </motion.div>
+    </motion.div>
+  );
+}
 
-              <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-[var(--hairline)] bg-black/10">
-                <Image
-                  src={lightbox.src}
-                  alt={lightbox.title}
-                  fill
-                  sizes="(max-width: 1024px) 95vw, 900px"
-                  className="object-contain"
-                />
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+export function MilestonesReducedFallback() {
+  const [activeBond, setActiveBond] = useState<MilestoneCategoryId>("academic");
+  const [activeDiscipline, setActiveDiscipline] = useState<
+    "all" | ResearchDiscipline
+  >("all");
+  const [lightbox, setLightbox] = useState<LightboxState | null>(null);
+
+  return (
+    <section id="milestones" className="mx-auto max-w-5xl px-4 py-12 sm:px-8">
+      <VerticalDNAFallbackPanel
+        activeId={activeBond}
+        onSelectBond={(id) => setActiveBond(id)}
+      />
+      <div className="mt-8">
+        <ExclusiveMilestoneTabOverlay
+          tabId={activeBond}
+          activeDiscipline={activeDiscipline}
+          onChangeDiscipline={setActiveDiscipline}
+          onOpenLightbox={setLightbox}
+          onZoomOutToHub={() => {}}
+        />
+      </div>
+      {lightbox && (
+        <div
+          className="fixed inset-0 z-[85] flex items-center justify-center bg-black/75 p-4"
+          onClick={() => setLightbox(null)}
+        >
+          <button
+            type="button"
+            onClick={() => setLightbox(null)}
+            className="text-white"
+          >
+            Close
+          </button>
+        </div>
+      )}
     </section>
   );
 }

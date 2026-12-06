@@ -110,10 +110,40 @@ function Bubbling3DName({ prefersReduced }: { prefersReduced: boolean | null }) 
   );
 }
 
-export function Hero() {
+function PushpinNail() {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute -top-2.5 left-1/2 z-30 -translate-x-1/2"
+    >
+      <div className="absolute top-2.5 left-1 h-3 w-3 rounded-full bg-black/35 blur-[2px]" />
+      <div className="mx-auto h-1.5 w-1 rounded-b-full bg-gradient-to-b from-zinc-400 to-zinc-700" />
+      <div
+        className="-mt-2.5 h-4 w-4 rounded-full border border-white/40 shadow-md"
+        style={{
+          background:
+            "radial-gradient(circle at 32% 28%, #E4E4E7 0%, #71717A 45%, #27272A 100%)",
+        }}
+      />
+    </div>
+  );
+}
+
+export type HeroPortalRoute = "about" | "milestones";
+
+export function Hero({
+  selectedRoute = "about",
+  onSelectRoute,
+  previewOnly = false,
+}: {
+  selectedRoute?: HeroPortalRoute;
+  onSelectRoute?: (route: HeroPortalRoute) => void;
+  previewOnly?: boolean;
+}) {
   const sectionRef = useRef<HTMLElement>(null);
   const photoContainerRef = useRef<HTMLDivElement>(null);
   const prefersReduced = useReducedMotion();
+  const skipIntro = Boolean(prefersReduced) || previewOnly;
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
@@ -161,13 +191,13 @@ export function Hero() {
   return (
     <section
       ref={sectionRef}
-      id="top"
+      id={previewOnly ? undefined : "top"}
       className="relative flex min-h-[100svh] items-center pt-28 pb-14 sm:pt-28 sm:pb-20"
     >
       {/* Hanging Spiderweb & Spider Decoration — Anchored to Top Edge (Auto Light & Dark) */}
       <motion.div
         aria-hidden="true"
-        initial={prefersReduced ? false : { opacity: 0, y: -44 }}
+        initial={skipIntro ? false : { opacity: 0, y: -44 }}
         animate={
           prefersReduced
             ? { opacity: 0.85, y: 0 }
@@ -212,7 +242,7 @@ export function Hero() {
         {/* Left Column — Welcome Copy, 3D Bubbling Single-Line Name, Bio & Pinned Lab Snapshot */}
         <div className="relative z-10 order-2 lg:order-1 lg:col-span-6">
           <motion.p
-            initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+            initial={skipIntro ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.9, delay: 0.04, ease: EASE_CINEMATIC }}
             className="mb-1.5 font-mono text-[11px] tracking-[0.16em] text-[var(--ink-subtle)] uppercase sm:text-xs"
@@ -221,12 +251,12 @@ export function Hero() {
           </motion.p>
 
           <div className="py-1">
-            <Bubbling3DName prefersReduced={prefersReduced} />
+            <Bubbling3DName prefersReduced={skipIntro} />
           </div>
 
           {/* Slow Expanding Architectural Rule */}
           <motion.div
-            initial={prefersReduced ? false : { scaleX: 0, opacity: 0 }}
+            initial={skipIntro ? false : { scaleX: 0, opacity: 0 }}
             animate={{ scaleX: 1, opacity: 1 }}
             transition={{ duration: 1.15, delay: 0.28, ease: EASE_CINEMATIC }}
             style={{ transformOrigin: "left" }}
@@ -235,7 +265,7 @@ export function Hero() {
 
           {/* Bio */}
           <motion.p
-            initial={prefersReduced ? false : { opacity: 0, y: 22 }}
+            initial={skipIntro ? false : { opacity: 0, y: 22 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 1.15, delay: 0.42, ease: EASE_CINEMATIC }}
             className="mt-5 max-w-lg text-[15px] leading-relaxed text-[var(--ink-muted)] sm:mt-6 sm:text-lg sm:leading-relaxed"
@@ -247,7 +277,7 @@ export function Hero() {
           </motion.p>
 
           <motion.p
-            initial={prefersReduced ? false : { opacity: 0, y: 16 }}
+            initial={skipIntro ? false : { opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 1.05, delay: 0.54, ease: EASE_CINEMATIC }}
             className="mt-3 max-w-lg text-xs leading-relaxed text-[var(--ink-subtle)] sm:text-sm"
@@ -256,47 +286,99 @@ export function Hero() {
             research, wet-lab training, and builds—from cells to code.
           </motion.p>
 
-          {/* Pinned 16:9 Lab Snapshot Held by a Metallic Nail/Pushpin — Live Microscope Projects Directly Inside! */}
+          {/* Side-by-Side Interactive Nailed Live Portals: #1 ABOUT (Microscope) + #2 MILESTONES (Live 3D Cell) */}
           <motion.div
-            initial={prefersReduced ? false : { opacity: 0 }}
+            initial={skipIntro ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.9, delay: 0.45, ease: EASE_CINEMATIC }}
-            style={{
-              transform: "rotate(-3.5deg)",
-              transformOrigin: "50% 6px",
-            }}
-            className="relative mt-8 inline-block sm:mt-9"
+            className="mt-8 sm:mt-9"
           >
-            {/* Realistic 3D Metallic Pushpin / Nail at Top-Center */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -top-2.5 left-1/2 z-30 -translate-x-1/2"
-            >
-              {/* Pin cast shadow onto photo card */}
-              <div className="absolute top-2.5 left-1 h-3 w-3 rounded-full bg-black/35 blur-[2px]" />
-              {/* Pin shaft */}
-              <div className="mx-auto h-1.5 w-1 rounded-b-full bg-gradient-to-b from-zinc-400 to-zinc-700" />
-              {/* Pin metallic head */}
-              <div
-                className="-mt-2.5 h-4 w-4 rounded-full border border-white/40 shadow-md"
+            <div className="flex flex-nowrap items-center gap-3 sm:gap-5">
+              {/* Pin #1: ABOUT (Live Microscope Projection Inside Bezel) */}
+              <button
+                type="button"
+                onClick={() => onSelectRoute?.("about")}
                 style={{
-                  background:
-                    "radial-gradient(circle at 32% 28%, #E4E4E7 0%, #71717A 45%, #27272A 100%)",
+                  transform: "rotate(-3.5deg)",
+                  transformOrigin: "50% 43%",
                 }}
-              />
+                className="group relative inline-block shrink-0 cursor-pointer text-left focus:outline-none"
+              >
+                <PushpinNail />
+                <div
+                  className={`rounded-xl bg-[#FAF8F4] p-1.5 pb-2 transition-all duration-300 dark:bg-[#191B21] ${
+                    selectedRoute === "about"
+                      ? "shadow-[0_22px_44px_-8px_rgba(0,0,0,0.34)] ring-2 ring-[var(--ink)] dark:shadow-[0_24px_48px_-8px_rgba(0,0,0,0.9)]"
+                      : "opacity-80 shadow-[0_14px_28px_-10px_rgba(0,0,0,0.2)] ring-1 ring-black/10 hover:opacity-100 dark:ring-white/15"
+                  }`}
+                >
+                  <div
+                    id={previewOnly ? undefined : "hero-pinned-lab"}
+                    data-pin="lab"
+                    className="relative aspect-video w-[calc(41vw-14px)] max-w-[156px] overflow-hidden rounded-lg bg-[#ECE9E2] sm:w-[192px] sm:max-w-none dark:bg-[#0B0C10]"
+                  />
+                  <div className="mt-1.5 flex items-center justify-between gap-1 px-1 font-mono text-[7.5px] tracking-[0.1em] whitespace-nowrap uppercase sm:text-[8.5px] sm:tracking-[0.12em]">
+                    <span className="font-bold text-[var(--ink)]">ABOUT</span>
+                    <span className="text-[var(--ink-subtle)]">
+                      {selectedRoute === "about" ? "SCROLL ↓" : "CLICK"}
+                    </span>
+                  </div>
+                </div>
+              </button>
+
+              {/* Pin #2: MILESTONES (Live 3D Cell Projection Inside Bezel — Zero Thumbnail!) */}
+              <button
+                type="button"
+                onClick={() => onSelectRoute?.("milestones")}
+                style={{
+                  transform: "rotate(3.2deg)",
+                  transformOrigin: "50% 43%",
+                }}
+                className="group relative inline-block shrink-0 cursor-pointer text-left focus:outline-none"
+              >
+                <PushpinNail />
+                <div
+                  className={`rounded-xl bg-[#FAF8F4] p-1.5 pb-2 transition-all duration-300 dark:bg-[#191B21] ${
+                    selectedRoute === "milestones"
+                      ? "shadow-[0_22px_44px_-8px_rgba(0,0,0,0.34)] ring-2 ring-[var(--ink)] dark:shadow-[0_24px_48px_-8px_rgba(0,0,0,0.9)]"
+                      : "opacity-80 shadow-[0_14px_28px_-10px_rgba(0,0,0,0.2)] ring-1 ring-black/10 hover:opacity-100 dark:ring-white/15"
+                  }`}
+                >
+                  <div
+                    id={previewOnly ? undefined : "hero-pinned-cell"}
+                    data-pin="cell"
+                    className="relative aspect-video w-[calc(41vw-14px)] max-w-[156px] overflow-hidden rounded-lg bg-[#06070B] sm:w-[192px] sm:max-w-none"
+                  >
+                    {previewOnly && (
+                      <div
+                        aria-hidden="true"
+                        className="flex h-full w-full items-center justify-center"
+                        style={{
+                          background:
+                            "radial-gradient(circle at center, rgba(45,212,191,0.34) 0%, rgba(16,185,129,0.14) 36%, rgba(6,7,11,1) 72%)",
+                        }}
+                      >
+                        <div className="h-9 w-9 rounded-full border border-emerald-400/50 bg-emerald-500/15 flex items-center justify-center">
+                          <div className="h-3.5 w-3.5 rounded-full bg-indigo-400/75 shadow-[0_0_12px_rgba(129,140,248,0.85)]" />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                  <div className="mt-1.5 flex items-center justify-between gap-1 px-1 font-mono text-[7.5px] tracking-[0.1em] whitespace-nowrap uppercase sm:text-[8.5px] sm:tracking-[0.12em]">
+                    <span className="font-bold text-[var(--ink)]">
+                      MILESTONES
+                    </span>
+                    <span className="text-[var(--ink-subtle)]">
+                      {selectedRoute === "milestones" ? "SCROLL ↓" : "CLICK"}
+                    </span>
+                  </div>
+                </div>
+              </button>
             </div>
 
-            {/* Pinned Archival Snapshot Card (Empty Projection Window — Live Microscope Projects Directly Inside!) */}
-            <div className="rounded-xl bg-[#FAF8F4] p-1.5 pb-2.5 shadow-[0_18px_36px_-10px_rgba(0,0,0,0.22),0_4px_10px_rgba(0,0,0,0.08)] ring-1 ring-black/10 dark:bg-[#191B21] dark:shadow-[0_22px_44px_-10px_rgba(0,0,0,0.75)] dark:ring-white/15">
-              <div
-                id="hero-pinned-lab"
-                className="relative aspect-video w-[195px] overflow-hidden rounded-lg bg-[#ECE9E2] sm:w-[230px] dark:bg-[#0B0C10]"
-              />
-              <div className="mt-1.5 flex items-center justify-between px-1 font-mono text-[9px] tracking-[0.14em] text-[var(--ink-subtle)] uppercase">
-                <span>LAB BENCH</span>
-                <span>SCROLL TO ZOOM ↓</span>
-              </div>
-            </div>
+            <p className="mt-3 font-mono text-[10px] tracking-[0.14em] text-[var(--ink-subtle)] uppercase">
+              (Click &amp; Scroll)
+            </p>
           </motion.div>
         </div>
 
@@ -313,7 +395,7 @@ export function Hero() {
             <motion.div
               aria-hidden="true"
               initial={
-                prefersReduced ? false : { opacity: 0, x: 24, y: -18, scale: 0.94 }
+                skipIntro ? false : { opacity: 0, x: 24, y: -18, scale: 0.94 }
               }
               animate={{
                 opacity: 1,
@@ -337,7 +419,7 @@ export function Hero() {
             {/* Solid Offset Architectural Accent Block (Strictly Behind at z-0) */}
             <motion.div
               aria-hidden="true"
-              initial={prefersReduced ? false : { opacity: 0, x: -20, y: 18 }}
+              initial={skipIntro ? false : { opacity: 0, x: -20, y: 18 }}
               animate={{
                 opacity: 1,
                 scale: photoHovered && !prefersReduced ? 1.06 : 1,
@@ -358,7 +440,7 @@ export function Hero() {
             <div className="relative z-20" style={{ perspective: 1200 }}>
               <motion.div
                 initial={
-                  prefersReduced
+                  skipIntro
                     ? false
                     : {
                         clipPath:
@@ -390,7 +472,7 @@ export function Hero() {
                 className="relative aspect-[4/3] w-full overflow-hidden rounded-tl-[3rem] rounded-tr-[1.25rem] rounded-br-[3rem] rounded-bl-[1.25rem] bg-[var(--surface-subtle)] shadow-2xl shadow-black/15 ring-1 ring-black/[0.08] will-change-transform sm:rounded-tl-[4.25rem] sm:rounded-tr-[1.5rem] sm:rounded-br-[4.25rem] sm:rounded-bl-[1.5rem] dark:shadow-black/70 dark:ring-white/[0.1]"
               >
                 <motion.div
-                  initial={prefersReduced ? false : { scale: 1.15 }}
+                  initial={skipIntro ? false : { scale: 1.15 }}
                   animate={{
                     scale: photoHovered && !prefersReduced ? 1.06 : 1,
                   }}
