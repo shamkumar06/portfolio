@@ -723,7 +723,7 @@ export function AboutTribute({
                         textShadow:
                           "0 2px 0 rgba(255,255,255,0.25), 0 5px 0 rgba(0,0,0,0.16), 0 14px 24px rgba(0,0,0,0.22)",
                       }}
-                      className="font-display text-right whitespace-nowrap text-[clamp(2.2rem,5.8vw,5.4rem)] leading-[0.88] font-bold tracking-[-0.03em] text-[#141519]/90 uppercase dark:text-[#F4F4F5]/90"
+                      className="font-display text-right whitespace-nowrap text-[clamp(2rem,5vw,4.6rem)] leading-[0.88] font-bold tracking-[-0.04em] text-[#141519]/90 uppercase dark:text-[#F4F4F5]/90"
                     >
                       FROM
                     </motion.p>
@@ -733,7 +733,7 @@ export function AboutTribute({
                         textShadow:
                           "0 2px 0 rgba(255,255,255,0.25), 0 5px 0 rgba(0,0,0,0.16), 0 14px 24px rgba(0,0,0,0.22)",
                       }}
-                      className="font-display text-left whitespace-nowrap text-[clamp(2.2rem,5.8vw,5.4rem)] leading-[0.88] font-bold tracking-[-0.03em] text-[#141519]/90 uppercase dark:text-[#F4F4F5]/90"
+                      className="font-display text-left whitespace-nowrap text-[clamp(2rem,5vw,4.6rem)] leading-[0.88] font-bold tracking-[-0.04em] text-[#141519]/90 uppercase dark:text-[#F4F4F5]/90"
                     >
                       CELLS
                     </motion.p>
@@ -743,7 +743,7 @@ export function AboutTribute({
                         textShadow:
                           "0 2px 0 rgba(255,255,255,0.25), 0 5px 0 rgba(0,0,0,0.16), 0 14px 24px rgba(0,0,0,0.22)",
                       }}
-                      className="font-display text-right whitespace-nowrap text-[clamp(2.2rem,5.8vw,5.4rem)] leading-[0.88] font-bold tracking-[-0.03em] text-[#141519]/90 uppercase dark:text-[#F4F4F5]/90"
+                      className="font-display text-right whitespace-nowrap text-[clamp(2rem,5vw,4.6rem)] leading-[0.88] font-bold tracking-[-0.04em] text-[#141519]/90 uppercase dark:text-[#F4F4F5]/90"
                     >
                       TO
                     </motion.p>
@@ -753,7 +753,7 @@ export function AboutTribute({
                         textShadow:
                           "0 2px 0 rgba(255,255,255,0.25), 0 5px 0 rgba(0,0,0,0.16), 0 14px 24px rgba(0,0,0,0.22)",
                       }}
-                      className="font-display text-left whitespace-nowrap text-[clamp(2.2rem,5.8vw,5.4rem)] leading-[0.88] font-bold tracking-[-0.03em] text-[#141519]/90 uppercase dark:text-[#F4F4F5]/90"
+                      className="font-display text-left whitespace-nowrap text-[clamp(2rem,5vw,4.6rem)] leading-[0.88] font-bold tracking-[-0.04em] text-[#141519]/90 uppercase dark:text-[#F4F4F5]/90"
                     >
                       CODE
                     </motion.p>

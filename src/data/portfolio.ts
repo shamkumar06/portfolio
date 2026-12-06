@@ -58,41 +58,103 @@ export const RESEARCH_DISCIPLINES: ResearchDiscipline[] = [
 export interface AcademicEntry {
   id: string;
   period: string;
+  yearBadge: string;
+  accent: string;
   title: string;
   institution: string;
   summary: string;
   highlights: string[];
   tags: string[];
+  image?: string;
+  imageFocus?: string;
+  logo?: string;
 }
 
 export const ACADEMIC_JOURNEY: AcademicEntry[] = [
   {
-    id: "btech-biotech",
-    period: "2023 – Present",
-    title: "B.Tech. in Biotechnology (Autonomous)",
+    id: "little-flower-primary",
+    period: "2011 – 2016 · 1st – 5th Standard",
+    yearBadge: "2011 – 2016",
+    accent: "#10B981",
+    title: "Primary Schooling (Grades 1–5)",
     institution:
-      "Prathyusha Institute of Technology and Management (Prathyusha Engineering College), Chennai",
+      "Little Flower Matriculation Higher Secondary School, Kundrathur, Chennai - 600 069",
     summary:
-      "Undergraduate engineering training uniting wet-lab molecular biology, bioprocess engineering, biostatistics, and computational systems—advancing from bench fundamentals into Computational Biology and translational AI.",
+      "Early primary foundation cultivating curiosity across science, mathematics, and disciplined classroom learning.",
+    highlights: [
+      "Completed Grades 1–5 foundational studies in Kundrathur, Chennai",
+    ],
+    tags: ["1st – 5th Std", "Primary Education", "Kundrathur"],
+    image: "/images/academics/little-flower-school-hd.jpg",
+    imageFocus: "object-[42%_42%]",
+  },
+  {
+    id: "shriram-matriculation",
+    period: "2016 – 2021 · 6th – 10th Standard",
+    yearBadge: "2016 – 2021",
+    accent: "#06B6D4",
+    title: "Middle & High School (Grades 6–10)",
+    institution:
+      "Shriram Matriculation Higher Secondary School, Thiruneermalai, Chennai - 600 044",
+    summary:
+      "Middle and high school training building analytical problem solving, core biological sciences, and board exam readiness.",
+    highlights: [
+      "Completed Grades 6–10 Matriculation studies at Thiruneermalai",
+    ],
+    tags: ["6th – 10th Std", "Matriculation", "Thiruneermalai"],
+    image: "/images/academics/shriram-school-hd.jpg",
+    imageFocus: "object-[50%_28%]",
+  },
+  {
+    id: "somasundaram-higher-secondary",
+    period: "2021 – 2023 · 11th – 12th Standard",
+    yearBadge: "2021 – 2023",
+    accent: "#6366F1",
+    title: "Higher Secondary Education (Grades 11–12)",
+    institution:
+      "Somasundaram Government Boys Higher Secondary School, Kovur, Chennai",
+    summary:
+      "Senior secondary specialization preparing for undergraduate biotechnology engineering and translational science.",
+    highlights: [
+      "Completed Grades 11–12 Higher Secondary schooling at Kovur",
+    ],
+    tags: ["11th – 12th Std", "Higher Secondary", "Kovur"],
+    image: "/images/academics/somasundaram-school-hd.jpg",
+    imageFocus: "object-[42%_45%]",
+  },
+  {
+    id: "btech-biotech",
+    period: "2023 – 2027 · Final Year (Dec 2026)",
+    yearBadge: "2023 – 2027",
+    accent: "#0EA5E9",
+    title: "B.Tech. in Biotechnology (Autonomous) — Final Year UG",
+    institution: "Prathyusha Engineering College, Tiruvallur",
+    summary:
+      "Four-year undergraduate engineering training (currently Final Year, Dec 2026) uniting wet-lab molecular biology, bioprocess engineering, biostatistics, and Agentic AI computational systems.",
     highlights: [
       "Core wet-lab proficiency: LAF Aseptic Culturing, Media Formulation, SDS-PAGE, and Spectrophotometry",
       "Quality & regulatory discipline: Batch Manufacturing Records (BMR), Standard Operating Procedures (SOP), and QA/QC",
-      "Cross-disciplinary bridge into Python, R/RStudio, embedded bio-instrumentation, and 3D CAD",
+      "Cross-disciplinary bridge into Python, R/RStudio, LangGraph Agentic AI, embedded hardware, and 3D CAD",
     ],
     tags: [
-      "Biotechnology Engineering",
-      "Wet-Lab & Bioprocess",
-      "BMR / SOP",
-      "QA / QC",
+      "Final Year UG · Dec 2026",
+      "B.Tech. Biotechnology",
+      "Tiruvallur",
+      "Wet-Lab & AI",
     ],
+    image: "/images/academics/prathyusha-college-hd.jpg",
+    imageFocus: "object-[50%_54%]",
+    logo: "/images/academics/prathyusha-logo.png",
   },
   {
     id: "industrial-exposure",
-    period: "2023 – Present",
+    period: "2023 – Present · Industry Visits",
+    yearBadge: "2023 – 2026",
+    accent: "#8B5CF6",
     title: "Industrial & Research Facility Exposure",
     institution: "Chennai · Mysore · Hosur",
     summary:
-      "Structured technical field visits across leading instrumentation, food biotechnology, environmental bioremediation, and bioprocessing facilities.",
+      "Structured technical field visits across leading instrumentation, food biotechnology, environmental bioremediation, and bioprocessing facilities during B.Tech.",
     highlights: [
       "Eppendorf India (Chennai) — Precision liquid handling & analytical laboratory instrumentation",
       "CFTRI (Mysore) — CSIR food biotechnology & downstream bioprocess research",
@@ -380,36 +442,48 @@ export const HACKATHONS_ACHIEVEMENTS: AchievementItem[] = [
 
 export const TOOLBOX_GROUPS = [
   {
-    title: "Computational & AI Systems",
+    title: "Languages",
+    accent: "#06B6D4",
+    items: ["Python", "R / RStudio", "SQL", "HTML5"],
+  },
+  {
+    title: "Agentic AI & Automation Frameworks",
     accent: "#8B5CF6",
     items: [
-      "Python",
-      "R / RStudio",
-      "SQL",
+      "LangChain",
       "LangGraph",
       "LangSmith",
-      "Supabase",
-      "Jupyter",
-      "Anaconda",
-      "Kaggle",
-      "AWS",
+      "n8n",
+      "RAG Pipelines",
     ],
   },
   {
-    title: "Bio-Systems, Embedded & Design",
-    accent: "#06B6D4",
+    title: "Databases, Cloud & Notebooks",
+    accent: "#3B82F6",
     items: [
-      "ESP32",
+      "Supabase Vector DB",
       "Firebase",
-      "Android Studio",
-      "Gradle",
-      "HTML5",
-      "JavaScript",
-      "Git",
-      "Blender",
-      "Figma",
-      "ANSYS",
+      "AWS",
+      "Jupyter",
+      "Anaconda",
+      "Kaggle",
     ],
+  },
+  {
+    title: "Biostatistics & Clinical Governance",
+    accent: "#EC4899",
+    items: [
+      "ML Models",
+      "EDA & ROC Analysis",
+      "Confusion Matrix",
+      "GRADE Framework",
+      "FDA / EU IVDR / CDSCO",
+    ],
+  },
+  {
+    title: "Microcontrollers",
+    accent: "#F59E0B",
+    items: ["ESP32", "Arduino", "Raspberry Pi"],
   },
   {
     title: "Wet-Lab & Quality Systems",
@@ -417,6 +491,7 @@ export const TOOLBOX_GROUPS = [
     items: [
       "LAF Aseptic Culturing",
       "Media Formulation",
+      "Animal Cell Culture",
       "Bioreactor Telemetry",
       "SDS-PAGE",
       "Spectrophotometry",

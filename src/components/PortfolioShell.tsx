@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTheme } from "next-themes";
 import { ArrowUp, Moon, Sun } from "lucide-react";
 import { Hero, type HeroPortalRoute } from "@/components/Hero";
@@ -12,92 +12,106 @@ import { ContactHub } from "@/components/ContactHub";
 export function PortfolioShell() {
   const { resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
-  const [heroRoute, setHeroRoute] = useState<HeroPortalRoute>("about");
+  // Default "skills": normal scrolling on Hero reveals Skills & Contact; clicking Hero frames zooms in
+  const [heroRoute, setHeroRoute] = useState<HeroPortalRoute>("skills");
   const [showHomePill, setShowHomePill] = useState(false);
+  const [suppressHeroIntro, setSuppressHeroIntro] = useState(false);
+  const portalDeepRef = useRef(false);
 
   useEffect(() => {
     setMounted(true);
+    const introTimer = setTimeout(() => setSuppressHeroIntro(true), 1500);
+    return () => clearTimeout(introTimer);
+  }, []);
+
+  useEffect(() => {
     const onScroll = () => {
-      setShowHomePill(window.scrollY > 360);
+      const y = window.scrollY;
+      setShowHomePill(y > 360);
+
+      if (heroRoute === "about" || heroRoute === "milestones") {
+        if (y > 220) {
+          portalDeepRef.current = true;
+        } else if (portalDeepRef.current && y <= 6) {
+          // Returned cleanly to top of Hero -> restore normal Hero scroll mode
+          portalDeepRef.current = false;
+          setHeroRoute("skills");
+        }
+      } else {
+        portalDeepRef.current = false;
+      }
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+  }, [heroRoute]);
 
   const isDark = resolvedTheme === "dark";
 
   const handleReturnToHome = () => {
+    portalDeepRef.current = false;
+    setSuppressHeroIntro(true);
     const prefersReduced = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
     ).matches;
     if (prefersReduced) {
       window.scrollTo({ top: 0, behavior: "auto" });
+      setHeroRoute("skills");
       return;
     }
     window.dispatchEvent(new CustomEvent("portfolio:scroll-home"));
-    // Fallback if Lenis wasn't active
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    setTimeout(() => {
+      if (window.scrollY <= 8) setHeroRoute("skills");
+    }, 1400);
   };
 
   const handleSnapHome = () => {
+    portalDeepRef.current = false;
+    setSuppressHeroIntro(true);
     window.dispatchEvent(new CustomEvent("portfolio:snap-home"));
     window.scrollTo({ top: 0, behavior: "auto" });
+    setHeroRoute("skills");
   };
 
-  const handleEnterSkills = () => {
-    setHeroRoute("skills");
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        const labEl = document.getElementById("lab");
-        if (!labEl) return;
-        const prefersReduced = window.matchMedia(
-          "(prefers-reduced-motion: reduce)"
-        ).matches;
-        if (prefersReduced) {
-          labEl.scrollIntoView({ behavior: "auto" });
-          return;
-        }
-        window.dispatchEvent(
-          new CustomEvent("portfolio:scroll-target", { detail: "#lab" })
-        );
-      });
-    });
+  const handleClickPortalFrame = (nextRoute: HeroPortalRoute) => {
+    setSuppressHeroIntro(true);
+    // Clicking an already-armed frame toggles back to default normal page scroll ("skills")
+    const targetRoute = heroRoute === nextRoute ? "skills" : nextRoute;
+    portalDeepRef.current = false;
+    if (window.scrollY > 8) {
+      window.dispatchEvent(new CustomEvent("portfolio:snap-home"));
+      window.scrollTo({ top: 0, behavior: "auto" });
+    }
+    setHeroRoute(targetRoute);
   };
 
   return (
     <>
       <main>
-        {heroRoute === "skills" ? (
-          <>
+        {/* Keep MicroscopeTransition permanently mounted so Hero portals & 3D WebGL never jerk or flash on click */}
+        <MicroscopeTransition
+          hero={
             <Hero
-              selectedRoute="skills"
-              showPinFallbacks
-              onSelectRoute={(r) => setHeroRoute(r)}
-              onSelectSkills={handleEnterSkills}
+              selectedRoute={heroRoute}
+              suppressIntro={suppressHeroIntro}
+              onSelectRoute={handleClickPortalFrame}
             />
+          }
+          aboutIntro={<AboutIntro />}
+          selectedRoute={heroRoute}
+        />
+
+        {/* Default normal Hero scroll reveals Skills & Contact */}
+        {heroRoute === "skills" && (
+          <>
             <LabSection />
             <ContactHub />
           </>
-        ) : (
-          <>
-            <MicroscopeTransition
-              hero={
-                <Hero
-                  selectedRoute={heroRoute}
-                  onSelectRoute={(r) => setHeroRoute(r)}
-                  onSelectSkills={handleEnterSkills}
-                />
-              }
-              aboutIntro={<AboutIntro />}
-              selectedRoute={heroRoute}
-            />
+        )}
 
-            {/* Flow directly from Laptop About into What I Learnt & Kalam Tribute when ABOUT route is active */}
-            {heroRoute === "about" && (
-              <AboutTribute onSnapHome={handleSnapHome} />
-            )}
-          </>
+        {/* Flow directly from Laptop About into What I Learnt & Kalam Tribute when ABOUT route is active */}
+        {heroRoute === "about" && (
+          <AboutTribute onSnapHome={handleSnapHome} />
         )}
       </main>
 
@@ -107,7 +121,7 @@ export function PortfolioShell() {
           {showHomePill && (
             <button
               type="button"
-              onClick={() => handleReturnToHome()}
+              onClick={handleReturnToHome}
               aria-label="Return to Home screen"
               className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--hairline-strong)] bg-[var(--canvas-glass-strong)] px-3.5 font-mono text-[10px] font-semibold tracking-[0.14em] text-[var(--ink)] uppercase shadow-lg backdrop-blur-md transition-transform hover:scale-105 active:scale-95"
             >

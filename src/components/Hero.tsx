@@ -29,7 +29,7 @@ function Bubbling3DName({ prefersReduced }: { prefersReduced: boolean | null }) 
       transition={{ duration: 1.25, delay: 0.08, ease: EASE_CINEMATIC }}
       onMouseLeave={() => setHoveredIdx(null)}
       style={{ perspective: 900 }}
-      className="font-display inline-flex whitespace-nowrap text-[2.2rem] leading-[1.12] font-semibold tracking-tight text-[var(--ink)] select-none sm:text-5xl lg:text-[3.55rem] xl:text-[4.15rem]"
+      className="font-display inline-flex whitespace-nowrap text-[1.95rem] leading-[1.12] font-bold tracking-tight text-[var(--ink)] select-none sm:text-[2.65rem] lg:text-[2.8rem] xl:text-[3.3rem]"
       aria-label="G. Sham Kumar"
     >
       {NAME_CHARS.map((char, idx) => {
@@ -132,27 +132,50 @@ function PushpinNail() {
 export type HeroPortalRoute = "about" | "milestones" | "skills";
 
 export function Hero({
-  selectedRoute = "about",
+  selectedRoute = "skills",
   onSelectRoute,
-  onSelectSkills,
-  showPinFallbacks = false,
   previewOnly = false,
+  suppressIntro = false,
 }: {
   selectedRoute?: HeroPortalRoute;
   onSelectRoute?: (route: HeroPortalRoute) => void;
-  onSelectSkills?: () => void;
-  showPinFallbacks?: boolean;
   previewOnly?: boolean;
+  suppressIntro?: boolean;
 }) {
   const sectionRef = useRef<HTMLElement>(null);
   const photoContainerRef = useRef<HTMLDivElement>(null);
   const prefersReduced = useReducedMotion();
-  const skipIntro = Boolean(prefersReduced) || previewOnly;
+  const skipIntro = Boolean(prefersReduced) || previewOnly || suppressIntro;
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
     offset: ["start start", "end start"],
   });
+
+  // Hero normal scroll exit parallax on Portrait & Hint (Left Column stays welded 1:1 with live portals!)
+  const isNormalScrollMode =
+    selectedRoute === "skills" && !previewOnly && !prefersReduced;
+  const smoothScrollProgress = useSpring(scrollYProgress, {
+    stiffness: 120,
+    damping: 26,
+    mass: 0.4,
+  });
+  const heroRightY = useTransform(smoothScrollProgress, [0, 0.9], [0, -28]);
+  const heroRightScale = useTransform(
+    smoothScrollProgress,
+    [0.12, 0.9],
+    [1, 0.94]
+  );
+  const heroRightOpacity = useTransform(
+    smoothScrollProgress,
+    [0.24, 0.92],
+    [1, 0]
+  );
+  const scrollHintOpacity = useTransform(
+    smoothScrollProgress,
+    [0, 0.14],
+    [1, 0]
+  );
 
   // Subtle multi-layer scroll parallax
   const photoScrollY = useTransform(scrollYProgress, [0, 1], ["0%", "8%"]);
@@ -196,7 +219,7 @@ export function Hero({
     <section
       ref={sectionRef}
       id={previewOnly ? undefined : "top"}
-      className="relative flex min-h-[100svh] items-center pt-28 pb-14 sm:pt-28 sm:pb-20"
+      className="relative flex min-h-[100svh] items-center pt-20 pb-10 sm:pt-24 sm:pb-12"
     >
       {/* Hanging Spiderweb & Spider Decoration — Anchored to Top Edge (Auto Light & Dark) */}
       <motion.div
@@ -242,7 +265,7 @@ export function Hero({
         />
       </motion.div>
 
-      <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-10 px-5 sm:gap-12 sm:px-8 lg:grid-cols-12 lg:gap-10 lg:pr-28 xl:gap-12 xl:pr-20">
+      <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-10 px-5 sm:gap-12 sm:px-8 lg:grid-cols-12 lg:gap-12">
         {/* Left Column — Welcome Copy, 3D Bubbling Single-Line Name, Bio & Pinned Lab Snapshot */}
         <div className="relative z-10 order-2 lg:order-1 lg:col-span-6">
           <motion.p
@@ -313,24 +336,14 @@ export function Hero({
                   className={`rounded-xl bg-[#FAF8F4] p-1.5 pb-2 transition-all duration-300 dark:bg-[#191B21] ${
                     selectedRoute === "about"
                       ? "shadow-[0_22px_44px_-8px_rgba(0,0,0,0.34)] ring-2 ring-[var(--ink)] dark:shadow-[0_24px_48px_-8px_rgba(0,0,0,0.9)]"
-                      : "opacity-80 shadow-[0_14px_28px_-10px_rgba(0,0,0,0.2)] ring-1 ring-black/10 hover:opacity-100 dark:ring-white/15"
+                      : "opacity-95 shadow-[0_14px_28px_-10px_rgba(0,0,0,0.2)] ring-1 ring-black/10 hover:opacity-100 dark:ring-white/15"
                   }`}
                 >
                   <div
                     id={previewOnly ? undefined : "hero-pinned-lab"}
                     data-pin="lab"
                     className="relative aspect-video w-[calc(41vw-14px)] max-w-[156px] overflow-hidden rounded-lg bg-[#ECE9E2] sm:w-[192px] sm:max-w-none dark:bg-[#0B0C10]"
-                  >
-                    {showPinFallbacks && (
-                      <Image
-                        src="/images/pinned-lab-preview.jpg"
-                        alt="About microscope lab preview"
-                        fill
-                        sizes="192px"
-                        className="object-cover"
-                      />
-                    )}
-                  </div>
+                  />
                   <div className="mt-1.5 flex items-center justify-between gap-1 px-1 font-mono text-[7.5px] tracking-[0.1em] whitespace-nowrap uppercase sm:text-[8.5px] sm:tracking-[0.12em]">
                     <span className="font-bold text-[var(--ink)]">ABOUT</span>
                     <span className="text-[var(--ink-subtle)]">
@@ -355,7 +368,7 @@ export function Hero({
                   className={`rounded-xl bg-[#FAF8F4] p-1.5 pb-2 transition-all duration-300 dark:bg-[#191B21] ${
                     selectedRoute === "milestones"
                       ? "shadow-[0_22px_44px_-8px_rgba(0,0,0,0.34)] ring-2 ring-[var(--ink)] dark:shadow-[0_24px_48px_-8px_rgba(0,0,0,0.9)]"
-                      : "opacity-80 shadow-[0_14px_28px_-10px_rgba(0,0,0,0.2)] ring-1 ring-black/10 hover:opacity-100 dark:ring-white/15"
+                      : "opacity-95 shadow-[0_14px_28px_-10px_rgba(0,0,0,0.2)] ring-1 ring-black/10 hover:opacity-100 dark:ring-white/15"
                   }`}
                 >
                   <div
@@ -363,7 +376,7 @@ export function Hero({
                     data-pin="cell"
                     className="relative aspect-video w-[calc(41vw-14px)] max-w-[156px] overflow-hidden rounded-lg bg-[#06070B] sm:w-[192px] sm:max-w-none"
                   >
-                    {(previewOnly || showPinFallbacks) && (
+                    {previewOnly && (
                       <div
                         aria-hidden="true"
                         className="flex h-full w-full items-center justify-center"
@@ -397,13 +410,24 @@ export function Hero({
         </div>
 
         {/* Right Column — 3D Interactive Bubbling Photo + Solid Depth Shapes (Strictly Behind) */}
-        <div className="relative order-1 lg:order-2 lg:col-span-6">
+        <motion.div
+          style={
+            isNormalScrollMode
+              ? {
+                  y: heroRightY,
+                  scale: heroRightScale,
+                  opacity: heroRightOpacity,
+                }
+              : undefined
+          }
+          className="relative order-1 lg:order-2 lg:col-span-6"
+        >
           <div
             ref={photoContainerRef}
             onMouseMove={handlePhotoMove}
             onMouseEnter={() => setPhotoHovered(true)}
             onMouseLeave={handlePhotoLeave}
-            className="relative isolate mx-auto w-full max-w-[540px] px-2 py-2 sm:px-4 sm:py-4 lg:max-w-[490px] xl:max-w-[520px]"
+            className="relative isolate mx-auto w-full max-w-[540px] px-2 py-2 sm:px-4 sm:py-4"
           >
             {/* Solid Offset Architectural Backdrop Shape (Strictly Behind at z-0) */}
             <motion.div
@@ -518,87 +542,27 @@ export function Hero({
               </motion.div>
             </div>
           </div>
-
-          {/* Mobile/Tablet Cobweb Spider Arrow (below right corner of portrait) */}
-          {!previewOnly && onSelectSkills && (
-            <motion.button
-              type="button"
-              onClick={onSelectSkills}
-              onWheel={(e) => {
-                if (e.deltaY > 0) onSelectSkills();
-              }}
-              aria-label="Touch or scroll arrow to view My Skills and Contact details"
-              initial={skipIntro ? false : { opacity: 0, y: -20 }}
-              animate={
-                prefersReduced
-                  ? { opacity: 1, y: 0 }
-                  : { opacity: 1, y: [0, 8, 0] }
-              }
-              transition={{
-                opacity: { duration: 0.9, delay: 0.55, ease: EASE_CINEMATIC },
-                y: {
-                  duration: 2.8,
-                  repeat: Infinity,
-                  ease: "easeInOut",
-                  delay: 0.7,
-                },
-              }}
-              whileHover={prefersReduced ? {} : { scale: 1.07, y: 8 }}
-              whileTap={{ scale: 0.95 }}
-              className="mt-1 mr-1 ml-auto flex cursor-pointer items-center justify-center focus:outline-none lg:hidden"
-            >
-              <div className="relative aspect-[682/1024] w-24 sm:w-28">
-                <Image
-                  src="/images/spider-scroll-arrow.png"
-                  alt="Spiderweb scroll down arrow for Skills and Contact"
-                  fill
-                  sizes="112px"
-                  className="object-contain drop-shadow-[0_12px_20px_rgba(0,0,0,0.28)] dark:drop-shadow-[0_0_18px_rgba(255,255,255,0.28)]"
-                />
-              </div>
-            </motion.button>
-          )}
-        </div>
+        </motion.div>
       </div>
 
-      {/* Desktop Right-Gap Cobweb Spider Scroll Arrow -> Touch / Scroll Down Hero to My Skills & Contact */}
-      {!previewOnly && onSelectSkills && (
-        <motion.button
-          type="button"
-          onClick={onSelectSkills}
-          onWheel={(e) => {
-            if (e.deltaY > 0) onSelectSkills();
-          }}
-          aria-label="Touch or scroll arrow to view My Skills and Contact details"
-          initial={skipIntro ? false : { opacity: 0, y: -28 }}
-          animate={
-            prefersReduced
-              ? { opacity: 1, y: 0 }
-              : { opacity: 1, y: [0, 10, 0] }
-          }
-          transition={{
-            opacity: { duration: 0.9, delay: 0.55, ease: EASE_CINEMATIC },
-            y: {
-              duration: 2.9,
-              repeat: Infinity,
-              ease: "easeInOut",
-              delay: 0.7,
-            },
-          }}
-          whileHover={prefersReduced ? {} : { scale: 1.08, y: 10 }}
-          whileTap={{ scale: 0.95 }}
-          className="absolute top-1/2 right-2 z-30 hidden -translate-y-1/2 cursor-pointer items-center justify-center focus:outline-none lg:flex xl:right-6 2xl:right-10"
+      {/* Subtle Animated Bottom Scroll Indicator in Default Scroll Mode */}
+      {isNormalScrollMode && (
+        <motion.div
+          aria-hidden="true"
+          style={{ opacity: scrollHintOpacity }}
+          className="pointer-events-none absolute inset-x-0 bottom-4 z-10 hidden justify-center sm:flex"
         >
-          <div className="relative aspect-[682/1024] w-32 xl:w-40">
-            <Image
-              src="/images/spider-scroll-arrow.png"
-              alt="Spiderweb scroll down arrow for Skills and Contact"
-              fill
-              sizes="(max-width: 1280px) 128px, 160px"
-              className="object-contain drop-shadow-[0_14px_24px_rgba(0,0,0,0.3)] dark:drop-shadow-[0_0_20px_rgba(255,255,255,0.3)]"
+          <div className="flex flex-col items-center gap-1.5">
+            <span className="font-mono text-[9.5px] tracking-[0.22em] text-[var(--ink-subtle)] uppercase">
+              Scroll to explore stack
+            </span>
+            <motion.span
+              animate={{ y: [0, 6, 0], opacity: [0.35, 1, 0.35] }}
+              transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
+              className="h-4 w-[1.5px] rounded-full bg-[var(--ink-muted)]"
             />
           </div>
-        </motion.button>
+        </motion.div>
       )}
     </section>
   );

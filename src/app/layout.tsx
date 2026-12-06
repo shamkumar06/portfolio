@@ -1,26 +1,39 @@
 import type { Metadata } from "next";
-import { Space_Grotesk, Inter, JetBrains_Mono } from "next/font/google";
+import {
+  Syne,
+  Plus_Jakarta_Sans,
+  IBM_Plex_Mono,
+  Instrument_Serif,
+} from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/Providers";
 
-const spaceGrotesk = Space_Grotesk({
+const syne = Syne({
   subsets: ["latin"],
-  variable: "--font-space-grotesk",
+  variable: "--font-syne",
+  weight: ["500", "600", "700", "800"],
+  display: "swap",
+});
+
+const jakartaSans = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  variable: "--font-jakarta",
   weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
-const inter = Inter({
+const ibmMono = IBM_Plex_Mono({
   subsets: ["latin"],
-  variable: "--font-inter",
+  variable: "--font-ibm-mono",
   weight: ["400", "500", "600"],
   display: "swap",
 });
 
-const jetbrainsMono = JetBrains_Mono({
+const instrumentSerif = Instrument_Serif({
   subsets: ["latin"],
-  variable: "--font-jetbrains-mono",
-  weight: ["400", "500", "600"],
+  variable: "--font-instrument-serif",
+  weight: ["400"],
+  style: ["normal", "italic"],
   display: "swap",
 });
 
@@ -54,7 +67,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${spaceGrotesk.variable} ${inter.variable} ${jetbrainsMono.variable}`}
+      className={`${syne.variable} ${jakartaSans.variable} ${ibmMono.variable} ${instrumentSerif.variable}`}
     >
       <body className="min-h-screen antialiased selection:bg-cyan-500/20">
         <Providers>{children}</Providers>

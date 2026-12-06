@@ -8,6 +8,7 @@ import {
   motion,
   useMotionValue,
   useReducedMotion,
+  useSpring,
   useTransform,
 } from "framer-motion";
 import {
@@ -803,16 +804,43 @@ function ProjectCard({
 }) {
   const prefersReduced = useReducedMotion();
   const DisciplineIcon = DISCIPLINE_ICONS[project.discipline];
-  const fromX = index % 2 === 0 ? -36 : 36;
 
   return (
     <motion.article
       layout
-      initial={prefersReduced ? false : { opacity: 0, x: fromX, y: 16 }}
-      whileInView={{ opacity: 1, x: 0, y: 0 }}
-      viewport={{ once: true, amount: 0.15 }}
-      transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-      className="editorial-card rounded-[26px] p-6 sm:p-8"
+      initial={
+        prefersReduced
+          ? false
+          : {
+              opacity: 0,
+              scale: 0.42,
+              y: 44,
+              borderRadius: "9999px",
+            }
+      }
+      animate={{
+        opacity: 1,
+        scale: 1,
+        y: 0,
+        borderRadius: "26px",
+      }}
+      exit={
+        prefersReduced
+          ? { opacity: 0 }
+          : {
+              opacity: 0,
+              scale: 0.45,
+              borderRadius: "9999px",
+            }
+      }
+      transition={{
+        type: "spring",
+        stiffness: 260,
+        damping: 19,
+        mass: 0.68,
+        delay: 0.08 + index * 0.075,
+      }}
+      className="editorial-card overflow-hidden p-6 sm:p-8"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
@@ -907,9 +935,333 @@ function ProjectCard({
   );
 }
 
+const BUBBLE_SHARDS = [
+  { angle: -155, dist: 230, size: 18, delay: 0.02 },
+  { angle: -115, dist: 270, size: 12, delay: 0.05 },
+  { angle: -70, dist: 240, size: 22, delay: 0.01 },
+  { angle: -30, dist: 290, size: 14, delay: 0.04 },
+  { angle: 15, dist: 260, size: 20, delay: 0.03 },
+  { angle: 55, dist: 235, size: 15, delay: 0.06 },
+  { angle: 105, dist: 275, size: 19, delay: 0.02 },
+  { angle: 145, dist: 245, size: 13, delay: 0.05 },
+  { angle: 175, dist: 210, size: 16, delay: 0.04 },
+  { angle: -5, dist: 195, size: 11, delay: 0.03 },
+];
+
+function BubbleBurstStage({ accent, burstKey }: { accent: string; burstKey: string }) {
+  const prefersReduced = useReducedMotion();
+  if (prefersReduced) return null;
+
+  return (
+    <div
+      key={burstKey}
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-0 z-[78] flex items-center justify-center overflow-hidden"
+    >
+      {/* Primary Expanding Shattered Bubble Rim */}
+      <motion.div
+        initial={{ scale: 0.18, opacity: 0.9, borderWidth: "6px" }}
+        animate={{ scale: 2.7, opacity: 0, borderWidth: "1px" }}
+        transition={{ duration: 0.62, ease: [0.16, 1, 0.3, 1] }}
+        style={{ borderColor: accent }}
+        className="h-44 w-44 rounded-full border-solid shadow-[0_0_40px_rgba(255,255,255,0.2)]"
+      />
+      {/* Secondary Inner Liquid Ring */}
+      <motion.div
+        initial={{ scale: 0.08, opacity: 0.75 }}
+        animate={{ scale: 2.1, opacity: 0 }}
+        transition={{ duration: 0.52, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
+        style={{
+          background: `radial-gradient(circle, transparent 58%, ${accent}33 78%, transparent 100%)`,
+        }}
+        className="absolute h-52 w-52 rounded-full"
+      />
+      {/* Broken Bubble Droplets Scattering Outward */}
+      {BUBBLE_SHARDS.map((shard, idx) => {
+        const rad = (shard.angle * Math.PI) / 180;
+        const tx = Math.cos(rad) * shard.dist;
+        const ty = Math.sin(rad) * shard.dist;
+        return (
+          <motion.span
+            key={idx}
+            initial={{ x: 0, y: 0, scale: 1.15, opacity: 0.95 }}
+            animate={{ x: tx, y: ty, scale: 0.1, opacity: 0 }}
+            transition={{
+              duration: 0.58,
+              delay: shard.delay,
+              ease: [0.16, 1, 0.3, 1],
+            }}
+            style={{
+              width: shard.size,
+              height: shard.size,
+              borderColor: accent,
+              background: `radial-gradient(circle at 30% 30%, #ffffffcc, ${accent}55)`,
+            }}
+            className="absolute rounded-full border shadow-sm"
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+const ACADEMIC_IRREGULAR_SHAPES = [
+  {
+    id: "acad-clip-0",
+    // Organic Tilted Bio-Pebble
+    dClip:
+      "M 0.08,0.18 C 0.25,0.02 0.70,0.02 0.88,0.14 C 0.99,0.24 0.99,0.68 0.86,0.88 C 0.72,0.99 0.28,0.98 0.12,0.86 C 0.01,0.74 0.01,0.34 0.08,0.18 Z",
+    dOverlay:
+      "M 12.8,19.8 C 40,2.2 112,2.2 140.8,15.4 C 158.4,26.4 158.4,74.8 137.6,96.8 C 115.2,108.9 44.8,107.8 19.2,94.6 C 1.6,81.4 1.6,37.4 12.8,19.8 Z",
+    nodes: [
+      { cx: 140.8, cy: 15.4 },
+      { cx: 19.2, cy: 94.6 },
+    ],
+  },
+  {
+    id: "acad-clip-1",
+    // Architectural Slanted Beam & Elliptical Lobe
+    dClip:
+      "M 0.06,0.18 C 0.06,0.05 0.16,0.02 0.36,0.05 L 0.78,0.12 C 0.94,0.15 0.99,0.32 0.96,0.56 C 0.93,0.84 0.76,0.98 0.48,0.96 C 0.22,0.94 0.04,0.84 0.04,0.62 Z",
+    dOverlay:
+      "M 9.6,19.8 C 9.6,5.5 25.6,2.2 57.6,5.5 L 124.8,13.2 C 150.4,16.5 158.4,35.2 153.6,61.6 C 148.8,92.4 121.6,107.8 76.8,105.6 C 35.2,103.4 6.4,92.4 6.4,68.2 Z",
+    nodes: [
+      { cx: 124.8, cy: 13.2 },
+      { cx: 6.4, cy: 68.2 },
+    ],
+  },
+  {
+    id: "acad-clip-2",
+    // Sculpted Horizon Wave Silhouette
+    dClip:
+      "M 0.03,0.26 C 0.22,0.04 0.48,0.16 0.70,0.05 C 0.88,0.01 0.98,0.14 0.97,0.38 C 0.96,0.72 0.84,0.96 0.56,0.95 C 0.32,0.94 0.14,0.82 0.04,0.68 C 0.01,0.54 0.01,0.38 0.03,0.26 Z",
+    dOverlay:
+      "M 4.8,28.6 C 35.2,4.4 76.8,17.6 112,5.5 C 140.8,1.1 156.8,15.4 155.2,41.8 C 153.6,79.2 134.4,105.6 89.6,104.5 C 51.2,103.4 22.4,90.2 6.4,74.8 C 1.6,59.4 1.6,41.8 4.8,28.6 Z",
+    nodes: [
+      { cx: 112, cy: 5.5 },
+      { cx: 6.4, cy: 74.8 },
+    ],
+  },
+  {
+    id: "acad-clip-3",
+    // Chamfered Asymmetric Crystal / Bio-Prism
+    dClip:
+      "M 0.16,0.09 Q 0.22,0.03 0.32,0.03 L 0.78,0.05 Q 0.88,0.06 0.91,0.15 L 0.97,0.36 Q 0.99,0.44 0.96,0.53 L 0.85,0.86 Q 0.81,0.95 0.71,0.95 L 0.22,0.97 Q 0.12,0.97 0.09,0.88 L 0.03,0.58 Q 0.01,0.49 0.04,0.40 Z",
+    dOverlay:
+      "M 25.6,9.9 Q 35.2,3.3 51.2,3.3 L 124.8,5.5 Q 140.8,6.6 145.6,16.5 L 155.2,39.6 Q 158.4,48.4 153.6,58.3 L 136,94.6 Q 129.6,104.5 113.6,104.5 L 35.2,106.7 Q 19.2,106.7 14.4,96.8 L 4.8,63.8 Q 1.6,53.9 6.4,44 Z",
+    nodes: [
+      { cx: 145.6, cy: 16.5 },
+      { cx: 14.4, cy: 96.8 },
+    ],
+  },
+] as const;
+
+const INDUSTRIAL_ROUTE_SHAPE = {
+  id: "acad-clip-route",
+  dClip:
+    "M 0.10,0.12 C 0.34,0.01 0.72,0.04 0.90,0.16 C 0.99,0.28 0.98,0.72 0.86,0.89 C 0.70,0.99 0.26,0.97 0.10,0.84 C 0.01,0.70 0.01,0.28 0.10,0.12 Z",
+  dOverlay:
+    "M 16,13.2 C 54.4,1.1 115.2,4.4 144,17.6 C 158.4,30.8 156.8,79.2 137.6,97.9 C 112,108.9 41.6,106.7 16,92.4 C 1.6,77 1.6,30.8 16,13.2 Z",
+} as const;
+
+function IndustrialRouteVectorCard({
+  accent,
+  prefersReduced,
+}: {
+  accent: string;
+  prefersReduced: boolean | null;
+}) {
+  const hubs = [
+    { x: 75, y: 155, label: "Chennai", sub: "Eppendorf · Nagalkeni STP", color: "#06B6D4" },
+    { x: 195, y: 95, label: "Hosur", sub: "Sankar Biotech", color: "#10B981" },
+    { x: 315, y: 148, label: "Mysore", sub: "CFTRI · Murntoiye", color: "#8B5CF6" },
+  ];
+
+  return (
+    <div className="relative aspect-[16/11] w-full select-none">
+      {/* Offset Translucent Irregular Vector Echo */}
+      <svg
+        viewBox="0 0 160 110"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 h-full w-full translate-x-2 translate-y-2 opacity-65"
+      >
+        <path
+          d={INDUSTRIAL_ROUTE_SHAPE.dOverlay}
+          fill={`${accent}1C`}
+          stroke={accent}
+          strokeOpacity="0.28"
+          strokeWidth="1"
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
+
+      {/* Frameless Organic Vector Canvas */}
+      <div
+        className="relative h-full w-full overflow-hidden bg-[var(--surface)]/85 p-6 backdrop-blur-md sm:p-7"
+        style={{
+          clipPath: `url(#${INDUSTRIAL_ROUTE_SHAPE.id})`,
+          WebkitClipPath: `url(#${INDUSTRIAL_ROUTE_SHAPE.id})`,
+        }}
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background: `radial-gradient(circle at 22% 24%, ${accent}22 0%, transparent 56%), radial-gradient(circle at 82% 78%, #06B6D41E 0%, transparent 56%)`,
+          }}
+        />
+        <div className="relative z-10 flex items-center justify-between px-2">
+          <span className="font-mono text-[10px] font-semibold tracking-[0.16em] text-[var(--ink-subtle)] uppercase">
+            Field Expedition Topology
+          </span>
+          <span className="rounded-full border border-[var(--hairline-strong)] bg-[var(--surface-subtle)] px-2.5 py-0.5 font-mono text-[9.5px] text-[var(--ink-muted)]">
+            South India · 3 Hubs
+          </span>
+        </div>
+
+        <svg
+          viewBox="0 0 390 215"
+        className="relative z-10 h-[calc(100%-22px)] w-full"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id="routeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#06B6D4" />
+            <stop offset="50%" stopColor="#10B981" />
+            <stop offset="100%" stopColor="#8B5CF6" />
+          </linearGradient>
+        </defs>
+
+        {/* Precision Coordinate Grid Rings */}
+        <circle
+          cx="195"
+          cy="125"
+          r="92"
+          fill="none"
+          stroke="currentColor"
+          strokeOpacity="0.08"
+          strokeDasharray="4 6"
+        />
+        <motion.circle
+          cx="195"
+          cy="125"
+          r="62"
+          fill="none"
+          stroke={accent}
+          strokeOpacity="0.22"
+          strokeDasharray="10 8"
+          animate={prefersReduced ? undefined : { rotate: 360 }}
+          transition={{ duration: 28, repeat: Infinity, ease: "linear" }}
+          style={{ transformOrigin: "195px 125px" }}
+        />
+
+        {/* Animated Bioprocess Route Curve */}
+        <motion.path
+          d="M 75 155 Q 135 80 195 95 T 315 148"
+          fill="none"
+          stroke="url(#routeGrad)"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          initial={prefersReduced ? false : { pathLength: 0 }}
+          animate={{ pathLength: 1 }}
+          transition={{ duration: 1.4, ease: [0.16, 1, 0.3, 1] }}
+        />
+
+        {/* Subtle Secondary Dashed Telemetry Loop */}
+        <motion.path
+          d="M 75 155 Q 195 195 315 148"
+          fill="none"
+          stroke="currentColor"
+          strokeOpacity="0.16"
+          strokeWidth="1.2"
+          strokeDasharray="4 4"
+          animate={
+            prefersReduced ? undefined : { strokeDashoffset: [0, -24] }
+          }
+          transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
+        />
+
+        {hubs.map((hub, i) => (
+          <g key={hub.label}>
+            {!prefersReduced && (
+              <motion.circle
+                cx={hub.x}
+                cy={hub.y}
+                r="14"
+                fill={hub.color}
+                initial={{ opacity: 0.28, scale: 0.7 }}
+                animate={{ opacity: [0.32, 0.05, 0.32], scale: [0.75, 1.35, 0.75] }}
+                transition={{
+                  duration: 2.8,
+                  delay: i * 0.65,
+                  repeat: Infinity,
+                  ease: "easeInOut",
+                }}
+                style={{ transformOrigin: `${hub.x}px ${hub.y}px` }}
+              />
+            )}
+            <circle
+              cx={hub.x}
+              cy={hub.y}
+              r="6"
+              fill={hub.color}
+              stroke="var(--surface)"
+              strokeWidth="2"
+            />
+            <text
+              x={hub.x}
+              y={hub.y - 16}
+              textAnchor="middle"
+              fill="currentColor"
+              fontSize="11"
+              fontWeight="700"
+            >
+              {hub.label}
+            </text>
+            <text
+              x={hub.x}
+              y={hub.y + 24}
+              textAnchor="middle"
+              fill="currentColor"
+              opacity="0.62"
+              fontSize="8.2"
+            >
+              {hub.sub}
+            </text>
+          </g>
+        ))}
+        </svg>
+      </div>
+
+      {/* Animated Flowing Dashed Contour Ring Around the Organic Route Shape */}
+      <motion.svg
+        viewBox="0 0 160 110"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-10 h-full w-full scale-[1.025]"
+      >
+        <motion.path
+          d={INDUSTRIAL_ROUTE_SHAPE.dOverlay}
+          fill="none"
+          stroke={accent}
+          strokeOpacity="0.45"
+          strokeWidth="1.25"
+          strokeDasharray="6 6"
+          vectorEffect="non-scaling-stroke"
+          animate={
+            prefersReduced ? undefined : { strokeDashoffset: [0, -36] }
+          }
+          transition={{ duration: 4.8, repeat: Infinity, ease: "linear" }}
+        />
+      </motion.svg>
+    </div>
+  );
+}
+
 /**
  * Dedicated Exclusive Milestone Tab View — Displays ONLY the Selected Milestone
- * and smoothly Zooms Out back to the 3D DNA Milestones Hub when scrolled to the bottom.
+ * bursting newly out of a shattered bubble animation, and smoothly Zooms Out back to Hub on scroll end.
  */
 function ExclusiveMilestoneTabOverlay({
   tabId,
@@ -924,9 +1276,18 @@ function ExclusiveMilestoneTabOverlay({
   onOpenLightbox: (img: LightboxState) => void;
   onZoomOutToHub: () => void;
 }) {
+  const prefersReduced = useReducedMotion();
   const scrollBoxRef = useRef<HTMLDivElement>(null);
   const exitTriggeredRef = useRef(false);
   const exitProgressMV = useMotionValue(0);
+  const timelineRawMV = useMotionValue(0.12);
+  const timelineSpring = useSpring(timelineRawMV, {
+    stiffness: 140,
+    damping: 26,
+    mass: 0.38,
+  });
+  const timelinePulseTop = useTransform(timelineSpring, [0, 1], ["6%", "95%"]);
+  const vectorBackdropRotate = useTransform(timelineSpring, [0, 1], [0, 65]);
 
   const tabScale = useTransform(exitProgressMV, [0, 1], [1, 0.86]);
   const tabOpacity = useTransform(exitProgressMV, [0, 1], [1, 0]);
@@ -939,6 +1300,28 @@ function ExclusiveMilestoneTabOverlay({
       ? RESEARCH_PROJECTS
       : RESEARCH_PROJECTS.filter((p) => p.discipline === activeDiscipline);
 
+  const bubbleCardInitial = prefersReduced
+    ? false
+    : {
+        opacity: 0,
+        scale: 0.38,
+        y: 38,
+        borderRadius: "9999px",
+      };
+  const bubbleCardAnimate = {
+    opacity: 1,
+    scale: 1,
+    y: 0,
+    borderRadius: "24px",
+  };
+  const bubbleCardTransition = (idx: number) => ({
+    type: "spring" as const,
+    stiffness: 270,
+    damping: 18,
+    mass: 0.68,
+    delay: 0.08 + idx * 0.075,
+  });
+
   // Lock background page scroll while inside the dedicated Milestone Tab
   useEffect(() => {
     const prevOverflow = document.body.style.overflow;
@@ -948,18 +1331,26 @@ function ExclusiveMilestoneTabOverlay({
     }
     exitTriggeredRef.current = false;
     exitProgressMV.set(0);
+    timelineRawMV.set(0.12);
 
     return () => {
       document.body.style.overflow = prevOverflow;
     };
-  }, [tabId, exitProgressMV]);
+  }, [tabId, exitProgressMV, timelineRawMV]);
 
-  // Monitor scroll inside the exclusive Tab -> Zoom Out back to 3D Milestones Hub at the bottom
+  // Monitor scroll inside the exclusive Tab -> Drive moving Timeline + Zoom Out at bottom
   const handleTabScroll = () => {
     const el = scrollBoxRef.current;
-    if (!el || exitTriggeredRef.current) return;
+    if (!el) return;
 
     const maxScroll = Math.max(1, el.scrollHeight - el.clientHeight);
+    const ratioTimeline = Math.min(
+      1,
+      Math.max(0.12, 0.12 + (el.scrollTop / Math.max(1, maxScroll - 220)) * 0.88)
+    );
+    timelineRawMV.set(ratioTimeline);
+
+    if (exitTriggeredRef.current) return;
     const distFromBottom = maxScroll - el.scrollTop;
     const zoneHeight = 190;
 
@@ -980,19 +1371,26 @@ function ExclusiveMilestoneTabOverlay({
       ref={scrollBoxRef}
       data-lenis-prevent
       onScroll={handleTabScroll}
-      initial={{ opacity: 0, scale: 0.985 }}
-      animate={{ opacity: 1, scale: 1 }}
-      exit={{ opacity: 0, scale: 0.97 }}
-      transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+      initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.84, borderRadius: "9999px" }}
+      animate={{ opacity: 1, scale: 1, borderRadius: "0px" }}
+      exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.86 }}
+      transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
       className="fixed inset-0 z-[75] overflow-y-auto bg-[var(--canvas)]"
     >
+      <BubbleBurstStage accent={meta.accent} burstKey={`${tabId}-burst`} />
+
       <motion.div
         style={{ scale: tabScale, opacity: tabOpacity }}
         className="mx-auto flex min-h-[calc(100svh+240px)] max-w-6xl flex-col justify-between px-5 pt-6 pb-10 will-change-transform sm:px-8 sm:pt-10"
       >
         <div>
-          {/* Exclusive Header — Shows ONLY Active Milestone & Quick Zoom-Out Button */}
-          <div className="mb-8 flex items-center justify-between gap-4 border-b border-[var(--hairline)] pb-5">
+          {/* Exclusive Header — Pops Cleanly From Bubble Burst */}
+          <motion.div
+            initial={prefersReduced ? false : { opacity: 0, y: -16, scale: 0.94 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ type: "spring", stiffness: 260, damping: 20, delay: 0.04 }}
+            className="mb-8 flex items-center justify-between gap-4 border-b border-[var(--hairline)] pb-5"
+          >
             <div className="flex items-center gap-3">
               <span
                 className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--hairline-strong)] shadow-sm"
@@ -1013,55 +1411,529 @@ function ExclusiveMilestoneTabOverlay({
               <ArrowUp className="h-3.5 w-3.5" />
               <span>MILESTONES</span>
             </button>
-          </div>
+          </motion.div>
 
-          {/* Strict Single-Milestone Content */}
+          {/* Strict Single-Milestone Content — Split Alternating Photo / Details Moving Timeline for ACADEMICS */}
           {tabId === "academic" && (
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-              {ACADEMIC_JOURNEY.map((item) => (
-                <article
-                  key={item.id}
-                  className="editorial-card flex flex-col justify-between rounded-3xl p-6 sm:p-7"
+            <div className="relative">
+              {/* Hidden SVG Irregular Vector ClipPaths (objectBoundingBox for crisp responsive bezier crops) */}
+              <svg
+                width="0"
+                height="0"
+                aria-hidden="true"
+                className="pointer-events-none absolute h-0 w-0 overflow-hidden"
+              >
+                <defs>
+                  {ACADEMIC_IRREGULAR_SHAPES.map((shape) => (
+                    <clipPath
+                      key={shape.id}
+                      id={shape.id}
+                      clipPathUnits="objectBoundingBox"
+                    >
+                      <path d={shape.dClip} />
+                    </clipPath>
+                  ))}
+                  <clipPath
+                    id={INDUSTRIAL_ROUTE_SHAPE.id}
+                    clipPathUnits="objectBoundingBox"
+                  >
+                    <path d={INDUSTRIAL_ROUTE_SHAPE.dClip} />
+                  </clipPath>
+                </defs>
+              </svg>
+
+              {/* Ambient Professional Vector Backdrop Traces & Rotating Orbital Graphics */}
+              {!prefersReduced && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 overflow-hidden"
                 >
-                  <div>
-                    <span className="inline-flex rounded-full border border-[var(--hairline-strong)] bg-[var(--surface-subtle)] px-3 py-1 font-mono text-[11px] font-medium text-[var(--ink)]">
-                      {item.period}
-                    </span>
-                    <h4 className="font-display mt-4 text-xl font-semibold text-[var(--ink)] sm:text-2xl">
-                      {item.title}
-                    </h4>
-                    <p className="mt-1 text-xs font-medium text-[var(--ink-muted)] sm:text-sm">
-                      {item.institution}
-                    </p>
-                    <p className="mt-3 text-sm leading-relaxed text-[var(--ink-muted)]">
-                      {item.summary}
-                    </p>
+                  <motion.svg
+                    viewBox="0 0 180 180"
+                    style={{ rotate: vectorBackdropRotate }}
+                    className="absolute -top-6 -right-8 h-44 w-44 opacity-25 dark:opacity-20"
+                  >
+                    <circle
+                      cx="90"
+                      cy="90"
+                      r="74"
+                      fill="none"
+                      stroke="#06B6D4"
+                      strokeWidth="1.2"
+                      strokeDasharray="10 8"
+                    />
+                    <circle
+                      cx="90"
+                      cy="90"
+                      r="52"
+                      fill="none"
+                      stroke="#6366F1"
+                      strokeWidth="1.2"
+                      strokeDasharray="5 7"
+                    />
+                    <circle cx="90" cy="16" r="3.5" fill="#10B981" />
+                    <circle cx="90" cy="164" r="3.5" fill="#8B5CF6" />
+                  </motion.svg>
 
-                    <ul className="mt-4 space-y-2">
-                      {item.highlights.map((hl) => (
-                        <li
-                          key={hl}
-                          className="flex items-start gap-2 text-xs leading-relaxed text-[var(--ink-muted)] sm:text-sm"
-                        >
-                          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--ink)]" />
-                          <span>{hl}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+                  <svg
+                    viewBox="0 0 100 600"
+                    fill="none"
+                    className="absolute top-0 left-1/2 hidden h-full w-24 -translate-x-1/2 opacity-30 md:block"
+                    preserveAspectRatio="none"
+                  >
+                    <motion.path
+                      d="M 50 0 C 82 75, 18 150, 50 225 C 82 300, 18 375, 50 450 C 82 525, 18 570, 50 600"
+                      stroke="url(#helixSpineGrad)"
+                      strokeWidth="1.4"
+                      style={{ pathLength: timelineSpring }}
+                    />
+                    <motion.path
+                      d="M 50 0 C 18 75, 82 150, 50 225 C 18 300, 82 375, 50 450 C 18 525, 82 570, 50 600"
+                      stroke="#6366F1"
+                      strokeOpacity="0.35"
+                      strokeWidth="1.2"
+                      strokeDasharray="4 6"
+                      style={{ pathLength: timelineSpring }}
+                    />
+                    <defs>
+                      <linearGradient id="helixSpineGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#10B981" />
+                        <stop offset="35%" stopColor="#06B6D4" />
+                        <stop offset="70%" stopColor="#6366F1" />
+                        <stop offset="100%" stopColor="#8B5CF6" />
+                      </linearGradient>
+                    </defs>
+                  </svg>
+                </div>
+              )}
 
-                  <div className="mt-5 flex flex-wrap gap-1.5 border-t border-[var(--hairline)] pt-4">
-                    {item.tags.map((tag) => (
-                      <span
-                        key={tag}
-                        className="rounded-full border border-[var(--hairline)] bg-[var(--surface-subtle)] px-2.5 py-0.5 font-mono text-[10px] text-[var(--ink-muted)]"
+              {/* Moving Center Spine (Desktop) & Left Rail (Mobile) */}
+              <div className="relative pl-7 sm:pl-10 md:pl-0">
+                <div
+                  aria-hidden="true"
+                  className="absolute top-2 bottom-4 left-2.5 w-[2px] rounded-full bg-[var(--hairline-strong)] sm:left-4 md:left-1/2 md:-translate-x-1/2"
+                />
+                <motion.div
+                  aria-hidden="true"
+                  style={
+                    prefersReduced
+                      ? {}
+                      : { scaleY: timelineSpring, transformOrigin: "top" }
+                  }
+                  className="absolute top-2 bottom-4 left-2.5 w-[2.5px] rounded-full bg-gradient-to-b from-emerald-500 via-cyan-500 to-violet-500 shadow-[0_0_14px_rgba(6,182,212,0.5)] sm:left-4 md:left-1/2 md:-translate-x-1/2"
+                />
+
+                {/* Traveling Energy Node Tracking Scroll Position Down the Timeline */}
+                {!prefersReduced && (
+                  <motion.div
+                    aria-hidden="true"
+                    style={{ top: timelinePulseTop }}
+                    className="pointer-events-none absolute left-[3px] z-20 h-4 w-4 -translate-y-1/2 rounded-full border-2 border-[var(--canvas)] bg-cyan-400 shadow-[0_0_18px_rgba(6,182,212,0.95)] sm:left-[9px] md:left-1/2 md:-translate-x-1/2"
+                  />
+                )}
+
+                <div className="space-y-10 sm:space-y-14">
+                  {ACADEMIC_JOURNEY.map((item, idx) => {
+                    const imageOnLeft = idx % 2 === 0;
+                    const shape =
+                      ACADEMIC_IRREGULAR_SHAPES[
+                        idx % ACADEMIC_IRREGULAR_SHAPES.length
+                      ];
+                    const mediaPanel = item.image ? (
+                      <motion.div
+                        initial={
+                          prefersReduced
+                            ? false
+                            : {
+                                opacity: 0,
+                                x: imageOnLeft ? -44 : 44,
+                                scale: 0.78,
+                                rotate: imageOnLeft ? -4 : 4,
+                              }
+                        }
+                        whileInView={{
+                          opacity: 1,
+                          x: 0,
+                          scale: 1,
+                          rotate: 0,
+                        }}
+                        viewport={{ once: true, amount: 0.2 }}
+                        transition={{
+                          type: "spring",
+                          stiffness: 230,
+                          damping: 20,
+                          delay: 0.06,
+                        }}
+                        className="group/photo relative aspect-[16/11] w-full select-none"
                       >
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-                </article>
-              ))}
+                        {/* Soft Irregular Colored Aura Behind Specimen */}
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-4 rounded-full opacity-35 blur-2xl transition-opacity duration-500 group-hover/photo:opacity-60"
+                          style={{ backgroundColor: item.accent }}
+                        />
+
+                        {/* Offset Translucent Irregular Vector Echo Shape (No Square Frame) */}
+                        <motion.svg
+                          viewBox="0 0 160 110"
+                          preserveAspectRatio="none"
+                          aria-hidden="true"
+                          animate={
+                            prefersReduced
+                              ? undefined
+                              : {
+                                  x: imageOnLeft ? [6, 11, 6] : [-6, -11, -6],
+                                  y: [6, 10, 6],
+                                  rotate: imageOnLeft
+                                    ? [1.5, 3, 1.5]
+                                    : [-1.5, -3, -1.5],
+                                }
+                          }
+                          transition={{
+                            duration: 7 + idx,
+                            repeat: Infinity,
+                            ease: "easeInOut",
+                          }}
+                          className="pointer-events-none absolute inset-0 z-0 h-full w-full"
+                        >
+                          <path
+                            d={shape.dOverlay}
+                            fill={`${item.accent}20`}
+                            stroke={item.accent}
+                            strokeOpacity="0.28"
+                            strokeWidth="1"
+                            vectorEffect="non-scaling-stroke"
+                          />
+                        </motion.svg>
+
+                        {/* Frameless Irregular Clipped Photo Button */}
+                        <motion.div
+                          animate={
+                            prefersReduced
+                              ? undefined
+                              : {
+                                  y: [0, -5, 0],
+                                  rotate: imageOnLeft
+                                    ? [-0.5, 0.7, -0.5]
+                                    : [0.5, -0.7, 0.5],
+                                }
+                          }
+                          transition={{
+                            duration: 8.5 + idx * 0.9,
+                            repeat: Infinity,
+                            ease: "easeInOut",
+                          }}
+                          className="relative z-10 h-full w-full"
+                          style={{
+                            filter:
+                              "drop-shadow(0 18px 28px rgba(0, 0, 0, 0.16))",
+                          }}
+                        >
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onOpenLightbox({
+                                src: item.image!,
+                                title: item.institution,
+                                caption: `${item.period} · ${item.title}`,
+                              })
+                            }
+                            style={{
+                              clipPath: `url(#${shape.id})`,
+                              WebkitClipPath: `url(#${shape.id})`,
+                            }}
+                            className="group relative block h-full w-full cursor-pointer overflow-hidden bg-[var(--surface-subtle)] text-left"
+                          >
+                            {/* Continuous Slow Ken Burns Motion Inside Irregular Crop */}
+                            <motion.div
+                              animate={
+                                prefersReduced
+                                  ? undefined
+                                  : {
+                                      scale: [1.04, 1.15, 1.04],
+                                      x: imageOnLeft
+                                        ? ["-2%", "2%", "-2%"]
+                                        : ["2%", "-2%", "2%"],
+                                      y: ["-1.4%", "1.4%", "-1.4%"],
+                                    }
+                              }
+                              transition={{
+                                duration: 11 + idx * 1.4,
+                                repeat: Infinity,
+                                ease: "easeInOut",
+                              }}
+                              className="relative h-full w-full"
+                            >
+                              <Image
+                                src={item.image}
+                                alt={item.institution}
+                                fill
+                                sizes="(max-width: 768px) 100vw, 480px"
+                                className={`object-cover transition-transform duration-700 group-hover:scale-105 ${
+                                  item.imageFocus ?? "object-center"
+                                }`}
+                              />
+                            </motion.div>
+
+                            <div
+                              aria-hidden="true"
+                              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent"
+                            />
+
+                            {!prefersReduced && (
+                              <motion.div
+                                aria-hidden="true"
+                                animate={{ x: ["-130%", "230%"] }}
+                                transition={{
+                                  duration: 5.2,
+                                  repeat: Infinity,
+                                  repeatDelay: 2.5 + idx,
+                                  ease: "easeInOut",
+                                }}
+                                className="pointer-events-none absolute inset-y-0 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/22 to-transparent"
+                              />
+                            )}
+                          </button>
+                        </motion.div>
+
+                        {/* Animated Outer Dashed Vector Trace Hugging the Irregular Contour */}
+                        <svg
+                          viewBox="0 0 160 110"
+                          preserveAspectRatio="none"
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 z-20 h-full w-full scale-[1.03] transition-transform duration-500 group-hover/photo:scale-[1.055]"
+                        >
+                          <motion.path
+                            d={shape.dOverlay}
+                            fill="none"
+                            stroke={item.accent}
+                            strokeOpacity="0.62"
+                            strokeWidth="1.35"
+                            strokeDasharray="8 6"
+                            vectorEffect="non-scaling-stroke"
+                            animate={
+                              prefersReduced
+                                ? undefined
+                                : { strokeDashoffset: [0, -42] }
+                            }
+                            transition={{
+                              duration: 5 + idx * 0.6,
+                              repeat: Infinity,
+                              ease: "linear",
+                            }}
+                          />
+                          {shape.nodes.map((pt, nIdx) => (
+                            <circle
+                              key={nIdx}
+                              cx={pt.cx}
+                              cy={pt.cy}
+                              r="2.4"
+                              fill={item.accent}
+                              stroke="white"
+                              strokeWidth="0.9"
+                            />
+                          ))}
+                        </svg>
+
+                        {/* Floating Outside Glass Badges Overlapping the Irregular Silhouette */}
+                        <span
+                          className="pointer-events-none absolute bottom-2.5 left-3 z-30 rounded-full border border-white/30 px-3.5 py-1 font-mono text-[10.5px] font-semibold tracking-wider text-white uppercase shadow-md backdrop-blur-md"
+                          style={{ backgroundColor: `${item.accent}DD` }}
+                        >
+                          {item.yearBadge}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label={`Zoom ${item.institution}`}
+                          onClick={() =>
+                            onOpenLightbox({
+                              src: item.image!,
+                              title: item.institution,
+                              caption: `${item.period} · ${item.title}`,
+                            })
+                          }
+                          className="absolute right-3 bottom-2.5 z-30 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/30 bg-black/60 text-white shadow-md backdrop-blur-md transition-transform hover:scale-110"
+                        >
+                          <ZoomIn className="h-3.5 w-3.5" />
+                        </button>
+                      </motion.div>
+                    ) : (
+                      <motion.div
+                        initial={
+                          prefersReduced
+                            ? false
+                            : { opacity: 0, x: -36, scale: 0.88 }
+                        }
+                        whileInView={{ opacity: 1, x: 0, scale: 1 }}
+                        viewport={{ once: true, amount: 0.2 }}
+                        transition={{
+                          type: "spring",
+                          stiffness: 240,
+                          damping: 20,
+                        }}
+                      >
+                        <IndustrialRouteVectorCard
+                          accent={item.accent}
+                          prefersReduced={prefersReduced}
+                        />
+                      </motion.div>
+                    );
+
+                    const detailsPanel = (
+                      <motion.article
+                        initial={
+                          prefersReduced
+                            ? false
+                            : {
+                                opacity: 0,
+                                x: imageOnLeft ? 40 : -40,
+                                scale: 0.88,
+                                borderRadius: "9999px",
+                              }
+                        }
+                        whileInView={{
+                          opacity: 1,
+                          x: 0,
+                          scale: 1,
+                          borderRadius: "24px",
+                        }}
+                        viewport={{ once: true, amount: 0.2 }}
+                        transition={{
+                          type: "spring",
+                          stiffness: 250,
+                          damping: 20,
+                          delay: 0.1,
+                        }}
+                        className="editorial-card relative flex flex-col justify-between overflow-hidden p-5 sm:p-6"
+                      >
+                        <div
+                          aria-hidden="true"
+                          className="absolute inset-x-0 top-0 h-[2px]"
+                          style={{
+                            background: `linear-gradient(90deg, ${item.accent}, transparent)`,
+                          }}
+                        />
+
+                        <div>
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span
+                              className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[10.5px] font-semibold"
+                              style={{
+                                borderColor: `${item.accent}44`,
+                                backgroundColor: `${item.accent}14`,
+                                color: item.accent,
+                              }}
+                            >
+                              <span
+                                className="h-1.5 w-1.5 rounded-full"
+                                style={{ backgroundColor: item.accent }}
+                              />
+                              <span>{item.period}</span>
+                            </span>
+
+                            {item.logo && (
+                              <div className="relative h-9 w-40 overflow-hidden rounded-xl border border-[var(--hairline)] bg-white px-2 py-1 shadow-xs">
+                                <Image
+                                  src={item.logo}
+                                  alt={`${item.institution} logo`}
+                                  fill
+                                  sizes="160px"
+                                  className="object-contain p-0.5"
+                                />
+                              </div>
+                            )}
+                          </div>
+
+                          <h4 className="font-display mt-3.5 text-lg font-bold tracking-tight text-[var(--ink)] sm:text-xl">
+                            {item.title}
+                          </h4>
+                          <p className="mt-1 text-xs font-medium text-[var(--ink-muted)] sm:text-sm">
+                            {item.institution}
+                          </p>
+                          <p className="mt-2.5 text-xs leading-relaxed text-[var(--ink-muted)] sm:text-sm">
+                            {item.summary}
+                          </p>
+
+                          <ul className="mt-3.5 space-y-1.5">
+                            {item.highlights.map((hl) => (
+                              <li
+                                key={hl}
+                                className="flex items-start gap-2 text-xs leading-relaxed text-[var(--ink-muted)]"
+                              >
+                                <CheckCircle2
+                                  className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                                  style={{ color: item.accent }}
+                                />
+                                <span>{hl}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+
+                        <div className="mt-4 flex flex-wrap gap-1.5 border-t border-[var(--hairline)] pt-3.5">
+                          {item.tags.map((tag) => (
+                            <span
+                              key={tag}
+                              className="rounded-full border border-[var(--hairline)] bg-[var(--surface-subtle)] px-2.5 py-0.5 font-mono text-[10px] text-[var(--ink-muted)]"
+                            >
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
+                      </motion.article>
+                    );
+
+                    return (
+                      <div
+                        key={item.id}
+                        className="relative grid grid-cols-1 items-center gap-5 md:grid-cols-[1fr_72px_1fr] md:gap-4"
+                      >
+                        {/* Center Moving Node + Year Stamp */}
+                        <motion.div
+                          initial={prefersReduced ? false : { scale: 0, opacity: 0 }}
+                          whileInView={{ scale: 1, opacity: 1 }}
+                          viewport={{ once: true, amount: 0.4 }}
+                          transition={{
+                            type: "spring",
+                            stiffness: 320,
+                            damping: 18,
+                          }}
+                          className="absolute top-6 -left-[27px] z-10 flex flex-col items-center sm:-left-[35px] md:static md:col-start-2 md:row-start-1"
+                        >
+                          <div
+                            className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-[var(--canvas)] font-mono text-[10px] font-bold text-white shadow-md md:h-9 md:w-9"
+                            style={{
+                              backgroundColor: item.accent,
+                              boxShadow: `0 0 18px ${item.accent}88`,
+                            }}
+                          >
+                            0{idx + 1}
+                          </div>
+                          <span
+                            className="mt-1.5 hidden rounded-full border bg-[var(--surface)] px-2 py-0.5 font-mono text-[9px] font-bold whitespace-nowrap shadow-xs md:inline-block"
+                            style={{
+                              borderColor: `${item.accent}44`,
+                              color: item.accent,
+                            }}
+                          >
+                            {item.yearBadge}
+                          </span>
+                        </motion.div>
+
+                        {/* Left Column */}
+                        <div className="md:col-start-1 md:row-start-1">
+                          {imageOnLeft ? mediaPanel : detailsPanel}
+                        </div>
+
+                        {/* Right Column */}
+                        <div className="md:col-start-3 md:row-start-1">
+                          {imageOnLeft ? detailsPanel : mediaPanel}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
           )}
 
@@ -1100,25 +1972,30 @@ function ExclusiveMilestoneTabOverlay({
                 })}
               </div>
 
-              <div className="space-y-6">
-                {filteredProjects.map((project, idx) => (
-                  <ProjectCard
-                    key={project.id}
-                    project={project}
-                    index={idx}
-                    onOpenLightbox={onOpenLightbox}
-                  />
-                ))}
-              </div>
+              <AnimatePresence mode="popLayout">
+                <div className="space-y-6">
+                  {filteredProjects.map((project, idx) => (
+                    <ProjectCard
+                      key={project.id}
+                      project={project}
+                      index={idx}
+                      onOpenLightbox={onOpenLightbox}
+                    />
+                  ))}
+                </div>
+              </AnimatePresence>
             </>
           )}
 
           {tabId === "internships" && (
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-              {INTERNSHIPS_EXPERIENCE.map((exp) => (
-                <article
+              {INTERNSHIPS_EXPERIENCE.map((exp, idx) => (
+                <motion.article
                   key={exp.id}
-                  className="editorial-card flex flex-col justify-between rounded-2xl p-6"
+                  initial={bubbleCardInitial}
+                  animate={bubbleCardAnimate}
+                  transition={bubbleCardTransition(idx)}
+                  className="editorial-card flex flex-col justify-between overflow-hidden p-6"
                 >
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1150,17 +2027,20 @@ function ExclusiveMilestoneTabOverlay({
                       </span>
                     ))}
                   </div>
-                </article>
+                </motion.article>
               ))}
             </div>
           )}
 
           {tabId === "hackathons" && (
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-              {HACKATHONS_ACHIEVEMENTS.map((ach) => (
-                <article
+              {HACKATHONS_ACHIEVEMENTS.map((ach, idx) => (
+                <motion.article
                   key={ach.id}
-                  className="editorial-card flex flex-col justify-between rounded-2xl p-6"
+                  initial={bubbleCardInitial}
+                  animate={bubbleCardAnimate}
+                  transition={bubbleCardTransition(idx)}
+                  className="editorial-card flex flex-col justify-between overflow-hidden p-6"
                 >
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1220,7 +2100,7 @@ function ExclusiveMilestoneTabOverlay({
                       )}
                     </div>
                   )}
-                </article>
+                </motion.article>
               ))}
             </div>
           )}

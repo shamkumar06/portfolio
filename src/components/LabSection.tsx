@@ -1,69 +1,505 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { Sparkles } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { useTheme } from "next-themes";
+import {
+  motion,
+  useMotionTemplate,
+  useMotionValue,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from "framer-motion";
 import { TOOLBOX_GROUPS } from "@/data/portfolio";
+import { SkillLogo } from "@/components/SkillLogos";
+
+interface BentoLayoutConfig {
+  cardSpan: string;
+  innerGrid: string;
+  tileSpan: (idx: number, total: number) => string;
+}
+
+const BENTO_LAYOUTS: Record<string, BentoLayoutConfig> = {
+  // Row 1 (12 cols, 2 rows each): 5 cols (2x2) + 7 cols (3 + 2 in 6-subgrid)
+  Languages: {
+    cardSpan: "lg:col-span-5",
+    innerGrid: "grid-cols-2",
+    tileSpan: () => "",
+  },
+  "Agentic AI & Automation Frameworks": {
+    cardSpan: "lg:col-span-7",
+    innerGrid: "grid-cols-2 sm:grid-cols-6",
+    tileSpan: (idx) =>
+      idx < 3
+        ? "sm:col-span-2"
+        : idx === 3
+          ? "sm:col-span-3"
+          : "col-span-2 sm:col-span-3",
+  },
+  // Row 2 (12 cols, 2 rows each): 7 cols (3x2) + 5 cols (3 + 2 in 6-subgrid)
+  "Databases, Cloud & Notebooks": {
+    cardSpan: "lg:col-span-7",
+    innerGrid: "grid-cols-2 sm:grid-cols-3",
+    tileSpan: () => "",
+  },
+  "Biostatistics & Clinical Governance": {
+    cardSpan: "lg:col-span-5",
+    innerGrid: "grid-cols-2 sm:grid-cols-6",
+    tileSpan: (idx) =>
+      idx < 3
+        ? "sm:col-span-2"
+        : idx === 3
+          ? "sm:col-span-3"
+          : "col-span-2 sm:col-span-3",
+  },
+  // Row 3 (12 cols, 2 rows each): 4 cols (2 + 1) + 8 cols (4x2)
+  Microcontrollers: {
+    cardSpan: "lg:col-span-4",
+    innerGrid: "grid-cols-2",
+    tileSpan: (idx, total) =>
+      total % 2 === 1 && idx === total - 1 ? "col-span-2" : "",
+  },
+  "Wet-Lab & Quality Systems": {
+    cardSpan: "lg:col-span-8",
+    innerGrid: "grid-cols-2 sm:grid-cols-4",
+    tileSpan: () => "",
+  },
+};
+
+function SkillBentoCard({
+  group,
+  idx,
+  layout,
+  prefersReduced,
+}: {
+  group: (typeof TOOLBOX_GROUPS)[number];
+  idx: number;
+  layout: BentoLayoutConfig;
+  prefersReduced: boolean | null;
+}) {
+  const cardRef = useRef<HTMLDivElement>(null);
+  const mx = useMotionValue(50);
+  const my = useMotionValue(20);
+  const smoothX = useSpring(mx, { stiffness: 220, damping: 24 });
+  const smoothY = useSpring(my, { stiffness: 220, damping: 24 });
+  const spotlight = useMotionTemplate`radial-gradient(280px circle at ${smoothX}% ${smoothY}%, ${group.accent}1A 0%, transparent 72%)`;
+
+  const onMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (prefersReduced || !cardRef.current) return;
+    const rect = cardRef.current.getBoundingClientRect();
+    mx.set(((e.clientX - rect.left) / Math.max(rect.width, 1)) * 100);
+    my.set(((e.clientY - rect.top) / Math.max(rect.height, 1)) * 100);
+  };
+
+  const fromX = idx % 2 === 0 ? -24 : 24;
+
+  return (
+    <motion.div
+      ref={cardRef}
+      onMouseMove={onMouseMove}
+      initial={
+        prefersReduced
+          ? false
+          : { opacity: 0, x: fromX, y: 28, scale: 0.96 }
+      }
+      whileInView={{ opacity: 1, x: 0, y: 0, scale: 1 }}
+      viewport={{ once: true, amount: 0.14 }}
+      transition={{
+        duration: 0.65,
+        delay: (idx % 2) * 0.08 + Math.floor(idx / 2) * 0.05,
+        ease: [0.16, 1, 0.3, 1],
+      }}
+      className={`editorial-card group/card relative flex flex-col overflow-hidden rounded-[26px] p-5 sm:p-6 ${layout.cardSpan}`}
+    >
+      {/* Cursor-following accent spotlight */}
+      {!prefersReduced && (
+        <motion.div
+          aria-hidden="true"
+          style={{ background: spotlight }}
+          className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover/card:opacity-100"
+        />
+      )}
+
+      {/* Top gradient hairline */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 h-[2px] opacity-80 transition-opacity group-hover/card:opacity-100"
+        style={{
+          background: `linear-gradient(90deg, ${group.accent}, transparent)`,
+        }}
+      />
+
+      {/* Soft ambient corner tint */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-12 -right-12 h-36 w-36 rounded-full opacity-[0.08] blur-2xl transition-opacity duration-300 group-hover/card:opacity-[0.16]"
+        style={{ backgroundColor: group.accent }}
+      />
+
+      <div className="relative z-10 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5">
+          <span
+            className="h-2.5 w-2.5 shrink-0 rounded-full"
+            style={{
+              backgroundColor: group.accent,
+              boxShadow: `0 0 12px ${group.accent}88`,
+            }}
+          />
+          <h3 className="font-display text-sm font-bold tracking-wide text-[var(--ink)] uppercase sm:text-[15px]">
+            {group.title}
+          </h3>
+        </div>
+        <span className="rounded-full border border-[var(--hairline)] bg-[var(--surface-subtle)] px-2.5 py-0.5 font-mono text-[10px] tracking-[0.12em] text-[var(--ink-subtle)]">
+          0{idx + 1}
+        </span>
+      </div>
+
+      <div
+        className={`relative z-10 mt-4 grid flex-1 auto-rows-fr gap-2.5 ${layout.innerGrid}`}
+      >
+        {group.items.map((tool, itemIdx) => (
+          <motion.div
+            key={tool}
+            whileHover={prefersReduced ? {} : { y: -3, scale: 1.02 }}
+            transition={{ type: "spring", stiffness: 360, damping: 20 }}
+            className={`group/tile flex flex-col items-center justify-center gap-2.5 rounded-2xl border border-[var(--hairline)] bg-[var(--surface-subtle)]/75 px-3 py-4 text-center shadow-[0_1px_0_rgba(255,255,255,0.04)_inset] transition-colors duration-200 hover:border-[var(--hairline-strong)] hover:bg-[var(--surface)] hover:shadow-md ${layout.tileSpan(
+              itemIdx,
+              group.items.length
+            )}`}
+          >
+            <div className="transition-transform duration-200 group-hover/tile:scale-110">
+              <SkillLogo name={tool} />
+            </div>
+            <span className="text-[11px] leading-tight font-semibold tracking-tight text-[var(--ink)] sm:text-xs">
+              {tool}
+            </span>
+          </motion.div>
+        ))}
+      </div>
+    </motion.div>
+  );
+}
 
 export function LabSection() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const prefersReduced = useReducedMotion();
+  const { resolvedTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const isDark = mounted ? resolvedTheme === "dark" : true;
+
+  // Entrance timeline as Hero hands off to Skills
+  const { scrollYProgress: rawEnter } = useScroll({
+    target: sectionRef,
+    offset: ["start 95%", "start 18%"],
+  });
+  const enterProgress = useSpring(rawEnter, {
+    stiffness: 115,
+    damping: 24,
+    mass: 0.45,
+  });
+
+  // Full-section traversal timeline for continuous background drift & rotating vectors
+  const { scrollYProgress: rawSpan } = useScroll({
+    target: sectionRef,
+    offset: ["start end", "end start"],
+  });
+  const spanProgress = useSpring(rawSpan, {
+    stiffness: 90,
+    damping: 24,
+    mass: 0.5,
+  });
+
+  // Smooth theme-aware background color transition from Hero canvas -> Bio-Slate tinted stage -> Hero/Contact canvas
+  const bgColor = useTransform(
+    spanProgress,
+    [0.04, 0.28, 0.72, 0.96],
+    isDark
+      ? ["#09090B", "#0C151F", "#0D1322", "#09090B"]
+      : ["#F6F5F2", "#E5EEF1", "#E7ECF2", "#F6F5F2"]
+  );
+
+  const orb1X = useTransform(spanProgress, [0, 1], ["-12%", "14%"]);
+  const orb1Y = useTransform(spanProgress, [0, 1], ["-10%", "18%"]);
+  const orb2X = useTransform(spanProgress, [0, 1], ["14%", "-12%"]);
+  const orb2Y = useTransform(spanProgress, [0, 1], ["12%", "-16%"]);
+
+  const vectorDraw = useTransform(enterProgress, [0.02, 0.86], [0, 1]);
+  const orbitalOuterRotate = useTransform(spanProgress, [0, 1], [-45, 75]);
+  const orbitalInnerRotate = useTransform(spanProgress, [0, 1], [60, -80]);
+
+  const seamScaleX = useTransform(enterProgress, [0, 0.58], [0, 1]);
+  const headerY = useTransform(enterProgress, [0.04, 0.72], [42, 0]);
+  const headerOpacity = useTransform(enterProgress, [0.04, 0.52], [0, 1]);
+  const gridY = useTransform(enterProgress, [0.14, 0.92], [56, 0]);
+  const gridScale = useTransform(enterProgress, [0.14, 0.92], [0.94, 1]);
+
   return (
-    <section id="lab" className="relative py-24 sm:py-32">
-      <div className="mx-auto max-w-6xl px-5 sm:px-8">
-        <div className="max-w-2xl">
-          <span className="font-mono text-xs tracking-[0.14em] text-[var(--ink-subtle)] uppercase">
-            Technical Stack &amp; Lab Proficiency
-          </span>
-          <h2 className="font-display mt-3 text-3xl font-semibold tracking-tight text-[var(--ink)] sm:text-4xl">
-            My Skills
-          </h2>
-          <p className="mt-3 text-sm leading-relaxed text-[var(--ink-muted)] sm:text-base">
-            The computational frameworks, embedded hardware, design suites, and
-            wet-lab protocols I work with across projects.
-          </p>
+    <motion.section
+      ref={sectionRef}
+      id="lab"
+      style={prefersReduced ? undefined : { backgroundColor: bgColor }}
+      className="relative overflow-x-clip pt-14 pb-20 sm:pt-20 sm:pb-24"
+    >
+      {/* Smooth Top & Bottom Gradient Blends into Hero & Contact Canvases */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 z-0 h-20 bg-gradient-to-b from-[var(--canvas)] to-transparent"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-20 bg-gradient-to-t from-[var(--canvas)] to-transparent"
+      />
+
+      {/* Pre-Feathered Aura Mesh Orbs Drifting Continuously on Scroll (Zero CSS Blur Filter!) */}
+      {!prefersReduced && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+        >
+          <motion.div
+            style={{
+              x: orb1X,
+              y: orb1Y,
+              background: isDark
+                ? "radial-gradient(circle, rgba(6,182,212,0.16) 0%, rgba(16,185,129,0.06) 42%, transparent 70%)"
+                : "radial-gradient(circle, rgba(6,182,212,0.14) 0%, rgba(16,185,129,0.05) 42%, transparent 70%)",
+            }}
+            animate={{ scale: [1, 1.08, 1] }}
+            transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
+            className="absolute -top-24 -left-24 h-[520px] w-[520px] rounded-full"
+          />
+          <motion.div
+            style={{
+              x: orb2X,
+              y: orb2Y,
+              background: isDark
+                ? "radial-gradient(circle, rgba(139,92,246,0.16) 0%, rgba(236,72,153,0.05) 45%, transparent 72%)"
+                : "radial-gradient(circle, rgba(139,92,246,0.12) 0%, rgba(236,72,153,0.04) 45%, transparent 72%)",
+            }}
+            animate={{ scale: [1.06, 0.96, 1.06] }}
+            transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
+            className="absolute right-[-120px] bottom-[-140px] h-[560px] w-[560px] rounded-full"
+          />
+        </div>
+      )}
+
+      {/* Self-Drawing Molecular & Circuit Vector Lattice Behind the Showcase */}
+      {!prefersReduced && (
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 1200 680"
+          fill="none"
+          className="pointer-events-none absolute inset-0 z-0 h-full w-full opacity-55 dark:opacity-45"
+          preserveAspectRatio="xMidYMid slice"
+        >
+          {/* Left Molecular Hexagon + Circuit Trace */}
+          <motion.path
+            d="M 40 160 L 110 120 L 180 160 L 180 240 L 110 280 L 40 240 Z M 180 160 L 285 160 L 330 115 M 110 280 L 110 385 L 175 450"
+            stroke={isDark ? "rgba(6,182,212,0.22)" : "rgba(14,116,144,0.18)"}
+            strokeWidth="1.25"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            style={{ pathLength: vectorDraw }}
+          />
+          <motion.circle
+            cx="330"
+            cy="115"
+            r="4"
+            fill="#06B6D4"
+            style={{ opacity: enterProgress }}
+          />
+          <motion.circle
+            cx="175"
+            cy="450"
+            r="4"
+            fill="#10B981"
+            style={{ opacity: enterProgress }}
+          />
+
+          {/* Right Neural/Agentic Node Graph Trace */}
+          <motion.path
+            d="M 1160 480 L 1065 480 L 1010 535 L 905 535 M 1065 480 L 1020 390 L 930 390 M 1120 200 L 1040 200 L 990 150"
+            stroke={isDark ? "rgba(139,92,246,0.22)" : "rgba(109,40,217,0.16)"}
+            strokeWidth="1.25"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            style={{ pathLength: vectorDraw }}
+          />
+          <motion.circle
+            cx="905"
+            cy="535"
+            r="4"
+            fill="#8B5CF6"
+            style={{ opacity: enterProgress }}
+          />
+          <motion.circle
+            cx="990"
+            cy="150"
+            r="4"
+            fill="#EC4899"
+            style={{ opacity: enterProgress }}
+          />
+        </svg>
+      )}
+
+      <div className="relative z-10 mx-auto max-w-6xl px-5 sm:px-8">
+        {/* Hero -> Skills Vector Sine-Wave Horizon Seam */}
+        <div className="mb-10 sm:mb-12">
+          {!prefersReduced ? (
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 1200 28"
+              fill="none"
+              className="h-7 w-full"
+              preserveAspectRatio="none"
+            >
+              <motion.line
+                x1="0"
+                y1="14"
+                x2="1200"
+                y2="14"
+                stroke="currentColor"
+                strokeOpacity="0.16"
+                strokeWidth="1"
+                style={{ pathLength: seamScaleX }}
+              />
+              <motion.path
+                d="M 0 14 Q 150 2 300 14 T 600 14 T 900 14 T 1200 14"
+                stroke="url(#skillsWaveGrad)"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                style={{ pathLength: vectorDraw }}
+              />
+              <defs>
+                <linearGradient id="skillsWaveGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#06B6D4" stopOpacity="0.25" />
+                  <stop offset="50%" stopColor="#8B5CF6" stopOpacity="0.85" />
+                  <stop offset="100%" stopColor="#10B981" stopOpacity="0.25" />
+                </linearGradient>
+              </defs>
+            </svg>
+          ) : (
+            <div className="h-px w-full bg-[var(--hairline-strong)]" />
+          )}
         </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.15 }}
-          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-          className="editorial-card mt-10 rounded-3xl p-6 sm:p-8"
-        >
-          <div className="flex items-center gap-2.5">
-            <div className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--hairline)] bg-[var(--surface-subtle)] text-[var(--ink)]">
-              <Sparkles className="h-4 w-4" />
-            </div>
-            <h3 className="font-display text-lg font-semibold text-[var(--ink)]">
-              Core Capabilities
-            </h3>
-          </div>
+        {/* Section Header + Scroll-Rotating Bio-Orbital Vector Ring */}
+        <div className="flex items-center justify-between gap-6">
+          <motion.div
+            style={
+              prefersReduced
+                ? {}
+                : { y: headerY, opacity: headerOpacity }
+            }
+            className="max-w-2xl"
+          >
+            <span className="font-mono text-xs tracking-[0.16em] text-[var(--ink-subtle)] uppercase">
+              Technical Stack &amp; Lab Proficiency
+            </span>
+            <h2 className="font-display mt-3 text-3xl font-bold tracking-tight text-[var(--ink)] uppercase sm:text-5xl">
+              Skills &amp;{" "}
+              <span className="font-serif-editorial text-3xl font-normal normal-case italic text-[var(--ink-muted)] sm:text-5xl">
+                Experienced With
+              </span>
+            </h2>
+          </motion.div>
 
-          <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-3">
-            {TOOLBOX_GROUPS.map((group) => (
-              <div key={group.title}>
-                <div className="flex items-center gap-2">
-                  <span
-                    className="h-2 w-2 rounded-full"
-                    style={{ backgroundColor: group.accent }}
+          {/* Animated Counter-Rotating Vector Bio-Reticle */}
+          {!prefersReduced && (
+            <motion.div
+              aria-hidden="true"
+              style={{ opacity: headerOpacity }}
+              className="hidden shrink-0 sm:block"
+            >
+              <svg viewBox="0 0 100 100" className="h-20 w-20 lg:h-24 lg:w-24">
+                <motion.g
+                  style={{
+                    rotate: orbitalOuterRotate,
+                    transformOrigin: "50px 50px",
+                  }}
+                >
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="42"
+                    fill="none"
+                    stroke="#06B6D4"
+                    strokeOpacity="0.45"
+                    strokeWidth="1.2"
+                    strokeDasharray="8 6"
                   />
-                  <p className="font-mono text-xs font-medium tracking-wide text-[var(--ink-subtle)] uppercase">
-                    {group.title}
-                  </p>
-                </div>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {group.items.map((tool) => (
-                    <span
-                      key={tool}
-                      className="rounded-xl border border-[var(--hairline)] bg-[var(--surface-subtle)] px-3 py-1.5 font-mono text-xs text-[var(--ink)] transition-colors hover:border-[var(--hairline-strong)]"
-                    >
-                      {tool}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        </motion.div>
+                  <circle cx="50" cy="8" r="3" fill="#06B6D4" />
+                  <circle cx="50" cy="92" r="2.5" fill="#10B981" />
+                </motion.g>
+                <motion.g
+                  style={{
+                    rotate: orbitalInnerRotate,
+                    transformOrigin: "50px 50px",
+                  }}
+                >
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="28"
+                    fill="none"
+                    stroke="#8B5CF6"
+                    strokeOpacity="0.55"
+                    strokeWidth="1.3"
+                    strokeDasharray="16 8"
+                  />
+                  <circle cx="78" cy="50" r="2.8" fill="#8B5CF6" />
+                </motion.g>
+                <circle
+                  cx="50"
+                  cy="50"
+                  r="6"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeOpacity="0.4"
+                  strokeWidth="1.2"
+                />
+                <circle cx="50" cy="50" r="2" fill="#EC4899" />
+              </svg>
+            </motion.div>
+          )}
+        </div>
+
+        {/* Scroll-Scaled 3D Bento Grid Showcase */}
+        <div style={{ perspective: 1200 }}>
+          <motion.div
+            style={
+              prefersReduced
+                ? {}
+                : { y: gridY, scale: gridScale }
+            }
+            className="mt-10 grid grid-cols-1 gap-4 lg:grid-cols-12"
+          >
+            {TOOLBOX_GROUPS.map((group, idx) => {
+              const layout = BENTO_LAYOUTS[group.title] ?? {
+                cardSpan: "lg:col-span-6",
+                innerGrid: "grid-cols-2",
+                tileSpan: () => "",
+              };
+
+              return (
+                <SkillBentoCard
+                  key={group.title}
+                  group={group}
+                  idx={idx}
+                  layout={layout}
+                  prefersReduced={prefersReduced}
+                />
+              );
+            })}
+          </motion.div>
+        </div>
       </div>
-    </section>
+    </motion.section>
   );
 }

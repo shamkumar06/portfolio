@@ -6,6 +6,7 @@ import { useTheme } from "next-themes";
 import {
   motion,
   useMotionTemplate,
+  useMotionValue,
   useReducedMotion,
   useScroll,
   useSpring,
@@ -171,9 +172,16 @@ export function MicroscopeTransition({
 
     measure();
     const timer = setTimeout(measure, 250);
+    const ro =
+      typeof ResizeObserver !== "undefined" && heroLayerRef.current
+        ? new ResizeObserver(measure)
+        : null;
+    if (ro && heroLayerRef.current) ro.observe(heroLayerRef.current);
+    if (ro && aboutLayerRef.current) ro.observe(aboutLayerRef.current);
     window.addEventListener("resize", measure);
     return () => {
       clearTimeout(timer);
+      ro?.disconnect();
       window.removeEventListener("resize", measure);
     };
   }, []);
@@ -183,47 +191,77 @@ export function MicroscopeTransition({
     offset: ["start start", "end end"],
   });
 
+  // Always-mounted transition progress: forced cleanly to 0 in default "skills" scroll mode
+  const portalRawProgress = useMotionValue(0);
+
   useEffect(() => {
     const syncVisibility = (latest: number) => {
-      if (selectedRoute === "about") {
-        if (latest < 0.82) {
+      if (selectedRoute === "skills") {
+        document.documentElement.removeAttribute("data-hide-navbar");
+        setAboutInteractive(false);
+        portalRawProgress.set(0);
+        setCellGpuActive(window.scrollY <= window.innerHeight * 0.9);
+      } else if (selectedRoute === "about") {
+        const clamped = window.scrollY <= 4 ? 0 : latest;
+        portalRawProgress.set(clamped);
+        if (clamped === 0) progress.jump(0);
+        if (clamped < 0.82) {
           document.documentElement.setAttribute("data-hide-navbar", "true");
           setAboutInteractive(false);
         } else {
           document.documentElement.removeAttribute("data-hide-navbar");
           setAboutInteractive(true);
         }
-        setCellGpuActive(latest < 0.14);
+        setCellGpuActive(clamped < 0.14);
       } else {
+        const clamped = window.scrollY <= 4 ? 0 : latest;
+        portalRawProgress.set(clamped);
+        if (clamped === 0) progress.jump(0);
         document.documentElement.removeAttribute("data-hide-navbar");
         setAboutInteractive(false);
-        setCellGpuActive(latest <= 0.96);
+        setCellGpuActive(clamped <= 0.96);
       }
     };
 
     syncVisibility(rawProgress.get());
     const unsubscribe = rawProgress.on("change", syncVisibility);
+    const onScrollSkills = () => {
+      if (selectedRoute === "skills") {
+        setCellGpuActive(window.scrollY <= window.innerHeight * 0.9);
+      }
+    };
+    window.addEventListener("scroll", onScrollSkills, { passive: true });
     return () => {
       unsubscribe();
+      window.removeEventListener("scroll", onScrollSkills);
       document.documentElement.removeAttribute("data-hide-navbar");
     };
-  }, [rawProgress, selectedRoute]);
+  }, [rawProgress, portalRawProgress, selectedRoute]);
 
-  const progress = useSpring(rawProgress, {
+  const progress = useSpring(portalRawProgress, {
     stiffness: 110,
     damping: 24,
     mass: 0.42,
   });
 
+  // Keep progress snapped cleanly at 0 when entering "skills" or snapping Home
+  useEffect(() => {
+    if (selectedRoute === "skills") {
+      portalRawProgress.set(0);
+      progress.jump(0);
+    }
+  }, [selectedRoute, portalRawProgress, progress]);
+
   // Synchronously snap spring back to 0 during seamless Kalam-to-Hero handoff so Sham's face never replays at top
   useEffect(() => {
     const onSnapHome = () => {
       rawProgress.set(0);
+      portalRawProgress.set(0);
       progress.jump(0);
     };
     window.addEventListener("portfolio:snap-home", onSnapHome);
     return () => window.removeEventListener("portfolio:snap-home", onSnapHome);
-  }, [rawProgress, progress]);
+  }, [rawProgress, portalRawProgress, progress]);
 
   const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
@@ -363,22 +401,33 @@ export function MicroscopeTransition({
         {hero}
         {selectedRoute === "about" ? (
           <div className="bg-[#ECE9E2] dark:bg-[#101014]">{aboutIntro}</div>
-        ) : (
+        ) : selectedRoute === "milestones" ? (
           <MilestonesReducedFallback />
-        )}
+        ) : null}
       </>
     );
   }
 
+  const isSkills = selectedRoute === "skills";
   const isAbout = selectedRoute === "about";
+  const isMilestones = selectedRoute === "milestones";
   const activePinOrigin = isAbout ? pinGeom : cellPinGeom;
 
   return (
     <div
       ref={stageRef}
-      className={`relative ${isAbout ? "h-[260vh]" : "h-[340vh]"}`}
+      data-portal-stage=""
+      className={`relative ${
+        isSkills ? "h-[100svh]" : isAbout ? "h-[260vh]" : "h-[340vh]"
+      }`}
     >
-      <div className="sticky top-0 h-[100svh] w-full overflow-hidden">
+      <div
+        className={
+          isSkills
+            ? "relative h-[100svh] w-full overflow-hidden"
+            : "sticky top-0 h-[100svh] w-full overflow-hidden"
+        }
+      >
         {/* Layer 1 (z-10): Hero Section — Dual Clickable Live Portals */}
         <motion.div
           ref={heroLayerRef}
@@ -487,7 +536,7 @@ export function MicroscopeTransition({
                       textShadow:
                         "0 2px 0 rgba(255,255,255,0.25), 0 5px 0 rgba(0,0,0,0.16), 0 14px 24px rgba(0,0,0,0.22)",
                     }}
-                    className="font-display text-right whitespace-nowrap text-[clamp(2.2rem,5.8vw,5.4rem)] leading-[0.88] font-bold tracking-[-0.03em] text-[#141519]/90 uppercase will-change-transform dark:text-[#F4F4F5]/90"
+                    className="font-display text-right whitespace-nowrap text-[clamp(2rem,5vw,4.6rem)] leading-[0.88] font-bold tracking-[-0.04em] text-[#141519]/90 uppercase will-change-transform dark:text-[#F4F4F5]/90"
                   >
                     FROM
                   </motion.p>
@@ -498,7 +547,7 @@ export function MicroscopeTransition({
                       textShadow:
                         "0 2px 0 rgba(255,255,255,0.25), 0 5px 0 rgba(0,0,0,0.16), 0 14px 24px rgba(0,0,0,0.22)",
                     }}
-                    className="font-display text-left whitespace-nowrap text-[clamp(2.2rem,5.8vw,5.4rem)] leading-[0.88] font-bold tracking-[-0.03em] text-[#141519]/90 uppercase will-change-transform dark:text-[#F4F4F5]/90"
+                    className="font-display text-left whitespace-nowrap text-[clamp(2rem,5vw,4.6rem)] leading-[0.88] font-bold tracking-[-0.04em] text-[#141519]/90 uppercase will-change-transform dark:text-[#F4F4F5]/90"
                   >
                     CELLS
                   </motion.p>
@@ -509,7 +558,7 @@ export function MicroscopeTransition({
                       textShadow:
                         "0 2px 0 rgba(255,255,255,0.25), 0 5px 0 rgba(0,0,0,0.16), 0 14px 24px rgba(0,0,0,0.22)",
                     }}
-                    className="font-display text-right whitespace-nowrap text-[clamp(2.2rem,5.8vw,5.4rem)] leading-[0.88] font-bold tracking-[-0.03em] text-[#141519]/90 uppercase will-change-transform dark:text-[#F4F4F5]/90"
+                    className="font-display text-right whitespace-nowrap text-[clamp(2rem,5vw,4.6rem)] leading-[0.88] font-bold tracking-[-0.04em] text-[#141519]/90 uppercase will-change-transform dark:text-[#F4F4F5]/90"
                   >
                     TO
                   </motion.p>
@@ -520,7 +569,7 @@ export function MicroscopeTransition({
                       textShadow:
                         "0 2px 0 rgba(255,255,255,0.25), 0 5px 0 rgba(0,0,0,0.16), 0 14px 24px rgba(0,0,0,0.22)",
                     }}
-                    className="font-display text-left whitespace-nowrap text-[clamp(2.2rem,5.8vw,5.4rem)] leading-[0.88] font-bold tracking-[-0.03em] text-[#141519]/90 uppercase will-change-transform dark:text-[#F4F4F5]/90"
+                    className="font-display text-left whitespace-nowrap text-[clamp(2rem,5vw,4.6rem)] leading-[0.88] font-bold tracking-[-0.04em] text-[#141519]/90 uppercase will-change-transform dark:text-[#F4F4F5]/90"
                   >
                     CODE
                   </motion.p>
@@ -578,7 +627,7 @@ export function MicroscopeTransition({
             />
 
             {/* White-to-White Seamless Background Dissolve at End of Clockwise 3D Bond Zoom */}
-            {!isAbout && activeBond && (
+            {isMilestones && activeBond && (
               <>
                 <motion.div
                   aria-hidden="true"
@@ -601,11 +650,11 @@ export function MicroscopeTransition({
         {/* Layer 3 (z-30): Interactive Vertical DNA MILESTONES & Exclusive Tab Controller */}
         <MilestonesDnaInteractiveOverlay
           cellProgress={cellInternalProgress}
-          stageRawProgress={rawProgress}
+          stageRawProgress={portalRawProgress}
           activeBond={activeBond}
           onSelectBond={setActiveBond}
           stageContainerRef={stageRef}
-          isActive={!isAbout}
+          isActive={isMilestones}
         />
       </div>
     </div>
