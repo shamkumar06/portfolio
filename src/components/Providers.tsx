@@ -37,12 +37,19 @@ function SmoothScroll({ children }: { children: React.ReactNode }) {
         lenis.start();
       }, 320);
     };
+    const handleScrollTarget = (e: Event) => {
+      const target = (e as CustomEvent<string>).detail;
+      if (!target) return;
+      lenis.scrollTo(target, { duration: 1.15 });
+    };
     window.addEventListener("portfolio:scroll-home", handleScrollHome);
     window.addEventListener("portfolio:snap-home", handleSnapHome);
+    window.addEventListener("portfolio:scroll-target", handleScrollTarget);
 
     return () => {
       window.removeEventListener("portfolio:scroll-home", handleScrollHome);
       window.removeEventListener("portfolio:snap-home", handleSnapHome);
+      window.removeEventListener("portfolio:scroll-target", handleScrollTarget);
       cancelAnimationFrame(rafId);
       lenis.destroy();
     };

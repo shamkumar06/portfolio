@@ -129,15 +129,19 @@ function PushpinNail() {
   );
 }
 
-export type HeroPortalRoute = "about" | "milestones";
+export type HeroPortalRoute = "about" | "milestones" | "skills";
 
 export function Hero({
   selectedRoute = "about",
   onSelectRoute,
+  onSelectSkills,
+  showPinFallbacks = false,
   previewOnly = false,
 }: {
   selectedRoute?: HeroPortalRoute;
   onSelectRoute?: (route: HeroPortalRoute) => void;
+  onSelectSkills?: () => void;
+  showPinFallbacks?: boolean;
   previewOnly?: boolean;
 }) {
   const sectionRef = useRef<HTMLElement>(null);
@@ -316,7 +320,17 @@ export function Hero({
                     id={previewOnly ? undefined : "hero-pinned-lab"}
                     data-pin="lab"
                     className="relative aspect-video w-[calc(41vw-14px)] max-w-[156px] overflow-hidden rounded-lg bg-[#ECE9E2] sm:w-[192px] sm:max-w-none dark:bg-[#0B0C10]"
-                  />
+                  >
+                    {showPinFallbacks && (
+                      <Image
+                        src="/images/pinned-lab-preview.jpg"
+                        alt="About microscope lab preview"
+                        fill
+                        sizes="192px"
+                        className="object-cover"
+                      />
+                    )}
+                  </div>
                   <div className="mt-1.5 flex items-center justify-between gap-1 px-1 font-mono text-[7.5px] tracking-[0.1em] whitespace-nowrap uppercase sm:text-[8.5px] sm:tracking-[0.12em]">
                     <span className="font-bold text-[var(--ink)]">ABOUT</span>
                     <span className="text-[var(--ink-subtle)]">
@@ -349,7 +363,7 @@ export function Hero({
                     data-pin="cell"
                     className="relative aspect-video w-[calc(41vw-14px)] max-w-[156px] overflow-hidden rounded-lg bg-[#06070B] sm:w-[192px] sm:max-w-none"
                   >
-                    {previewOnly && (
+                    {(previewOnly || showPinFallbacks) && (
                       <div
                         aria-hidden="true"
                         className="flex h-full w-full items-center justify-center"
@@ -504,6 +518,57 @@ export function Hero({
               </motion.div>
             </div>
           </div>
+
+          {/* Right-Side Cobweb Spider Scroll Arrow -> Scroll Down Hero to My Skills & Contact */}
+          {!previewOnly && onSelectSkills && (
+            <motion.button
+              type="button"
+              onClick={onSelectSkills}
+              onWheel={(e) => {
+                if (e.deltaY > 0) onSelectSkills();
+              }}
+              aria-label="Touch or scroll arrow to view My Skills and Contact details"
+              initial={skipIntro ? false : { opacity: 0, y: -24 }}
+              animate={
+                prefersReduced
+                  ? { opacity: 1, y: 0 }
+                  : { opacity: 1, y: [0, 7, 0] }
+              }
+              transition={{
+                opacity: { duration: 0.9, delay: 0.55, ease: EASE_CINEMATIC },
+                y: {
+                  duration: 2.8,
+                  repeat: Infinity,
+                  ease: "easeInOut",
+                  delay: 0.7,
+                },
+              }}
+              whileHover={prefersReduced ? {} : { scale: 1.07, y: 6 }}
+              whileTap={{ scale: 0.95 }}
+              className={`group absolute right-0 -bottom-6 z-30 flex cursor-pointer flex-col items-center focus:outline-none sm:right-2 sm:-bottom-8 lg:-right-8 lg:top-1/2 lg:bottom-auto lg:-translate-y-1/2 xl:-right-14 ${
+                selectedRoute === "skills" ? "opacity-100" : "opacity-90 hover:opacity-100"
+              }`}
+            >
+              <div className="relative aspect-[682/1024] w-16 sm:w-20 lg:w-24">
+                <Image
+                  src="/images/spider-scroll-arrow.png"
+                  alt="Spiderweb scroll down arrow for Skills and Contact"
+                  fill
+                  sizes="96px"
+                  className="object-contain drop-shadow-[0_10px_18px_rgba(0,0,0,0.28)] dark:drop-shadow-[0_0_16px_rgba(255,255,255,0.28)]"
+                />
+              </div>
+              <span
+                className={`-mt-1 rounded-full border px-2.5 py-0.5 font-mono text-[9px] font-semibold tracking-[0.14em] uppercase shadow-sm backdrop-blur-md transition-colors ${
+                  selectedRoute === "skills"
+                    ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--canvas)]"
+                    : "border-[var(--hairline-strong)] bg-[var(--canvas-glass-strong)] text-[var(--ink)] group-hover:border-[var(--ink)]"
+                }`}
+              >
+                SKILLS ↓
+              </span>
+            </motion.button>
+          )}
         </div>
       </div>
     </section>

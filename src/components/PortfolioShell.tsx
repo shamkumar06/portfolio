@@ -6,6 +6,8 @@ import { ArrowUp, Moon, Sun } from "lucide-react";
 import { Hero, type HeroPortalRoute } from "@/components/Hero";
 import { MicroscopeTransition } from "@/components/MicroscopeTransition";
 import { AboutIntro, AboutTribute } from "@/components/About";
+import { LabSection } from "@/components/LabSection";
+import { ContactHub } from "@/components/ContactHub";
 
 export function PortfolioShell() {
   const { resolvedTheme, setTheme } = useTheme();
@@ -43,22 +45,60 @@ export function PortfolioShell() {
     window.scrollTo({ top: 0, behavior: "auto" });
   };
 
+  const handleEnterSkills = () => {
+    setHeroRoute("skills");
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const labEl = document.getElementById("lab");
+        if (!labEl) return;
+        const prefersReduced = window.matchMedia(
+          "(prefers-reduced-motion: reduce)"
+        ).matches;
+        if (prefersReduced) {
+          labEl.scrollIntoView({ behavior: "auto" });
+          return;
+        }
+        window.dispatchEvent(
+          new CustomEvent("portfolio:scroll-target", { detail: "#lab" })
+        );
+      });
+    });
+  };
+
   return (
     <>
       <main>
-        <MicroscopeTransition
-          hero={
+        {heroRoute === "skills" ? (
+          <>
             <Hero
-              selectedRoute={heroRoute}
+              selectedRoute="skills"
+              showPinFallbacks
               onSelectRoute={(r) => setHeroRoute(r)}
+              onSelectSkills={handleEnterSkills}
             />
-          }
-          aboutIntro={<AboutIntro />}
-          selectedRoute={heroRoute}
-        />
+            <LabSection />
+            <ContactHub />
+          </>
+        ) : (
+          <>
+            <MicroscopeTransition
+              hero={
+                <Hero
+                  selectedRoute={heroRoute}
+                  onSelectRoute={(r) => setHeroRoute(r)}
+                  onSelectSkills={handleEnterSkills}
+                />
+              }
+              aboutIntro={<AboutIntro />}
+              selectedRoute={heroRoute}
+            />
 
-        {/* Flow directly from Laptop About into What I Learnt & Kalam Tribute when ABOUT route is active */}
-        {heroRoute === "about" && <AboutTribute onSnapHome={handleSnapHome} />}
+            {/* Flow directly from Laptop About into What I Learnt & Kalam Tribute when ABOUT route is active */}
+            {heroRoute === "about" && (
+              <AboutTribute onSnapHome={handleSnapHome} />
+            )}
+          </>
+        )}
       </main>
 
       {/* Bottom-Right Floating Controls: Return Home + Theme Toggle */}

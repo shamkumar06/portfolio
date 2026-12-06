@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Wrench } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { TOOLBOX_GROUPS } from "@/data/portfolio";
 
 export function LabSection() {
@@ -10,10 +10,10 @@ export function LabSection() {
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
         <div className="max-w-2xl">
           <span className="font-mono text-xs tracking-[0.14em] text-[var(--ink-subtle)] uppercase">
-            Instruments &amp; Technical Stack
+            Technical Stack &amp; Lab Proficiency
           </span>
           <h2 className="font-display mt-3 text-3xl font-semibold tracking-tight text-[var(--ink)] sm:text-4xl">
-            Lab Toolbox
+            My Skills
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-[var(--ink-muted)] sm:text-base">
             The computational frameworks, embedded hardware, design suites, and
@@ -30,19 +30,25 @@ export function LabSection() {
         >
           <div className="flex items-center gap-2.5">
             <div className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--hairline)] bg-[var(--surface-subtle)] text-[var(--ink)]">
-              <Wrench className="h-4 w-4" />
+              <Sparkles className="h-4 w-4" />
             </div>
             <h3 className="font-display text-lg font-semibold text-[var(--ink)]">
-              Toolbox
+              Core Capabilities
             </h3>
           </div>
 
           <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-3">
             {TOOLBOX_GROUPS.map((group) => (
               <div key={group.title}>
-                <p className="font-mono text-xs font-medium tracking-wide text-[var(--ink-subtle)] uppercase">
-                  {group.title}
-                </p>
+                <div className="flex items-center gap-2">
+                  <span
+                    className="h-2 w-2 rounded-full"
+                    style={{ backgroundColor: group.accent }}
+                  />
+                  <p className="font-mono text-xs font-medium tracking-wide text-[var(--ink-subtle)] uppercase">
+                    {group.title}
+                  </p>
+                </div>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {group.items.map((tool) => (
                     <span
