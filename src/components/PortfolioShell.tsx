@@ -29,9 +29,10 @@ export function PortfolioShell() {
         {/* Pure Continuous Scroll — Flows Directly into What I Learnt & Dr. Kalam's Throw-In Tribute */}
         <AboutTribute />
 
-        <BubbleReveal variant="dome" surfaceClassName="bg-[var(--canvas)]">
+        {/* Molecular Zoom-In DNA Double-Helix & 4 Separate Disulfide-Linked Milestone Pillars */}
+        <div className="relative z-20 bg-[var(--canvas)]">
           <Milestones />
-        </BubbleReveal>
+        </div>
         <BubbleReveal
           variant="dome"
           surfaceClassName="bg-[#ECE9E2] dark:bg-[#101014]"
