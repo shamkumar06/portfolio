@@ -74,6 +74,7 @@ export function MicroscopeTransition({
     zoomScale: 7.0,
     clipInsetY: 0,
     clipInsetX: 0,
+    pinRadius: 52,
   });
 
   const [cellPinGeom, setCellPinGeom] = useState({
@@ -86,6 +87,7 @@ export function MicroscopeTransition({
     zoomScale: 7.0,
     clipInsetY: 0,
     clipInsetX: 0,
+    pinRadius: 52,
   });
 
   const [targetGeom, setTargetGeom] = useState({
@@ -160,6 +162,7 @@ export function MicroscopeTransition({
               0,
               ((scaledViewH - actualH) / (2 * scaledViewH)) * 100
             ),
+            pinRadius: Math.min(68, Math.max(16, Math.round(8 / Math.max(startScale, 0.08)))),
           };
         };
 
@@ -171,6 +174,7 @@ export function MicroscopeTransition({
     };
 
     measure();
+    const raf = requestAnimationFrame(measure);
     const timer = setTimeout(measure, 250);
     const ro =
       typeof ResizeObserver !== "undefined" && heroLayerRef.current
@@ -180,11 +184,12 @@ export function MicroscopeTransition({
     if (ro && aboutLayerRef.current) ro.observe(aboutLayerRef.current);
     window.addEventListener("resize", measure);
     return () => {
+      cancelAnimationFrame(raf);
       clearTimeout(timer);
       ro?.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, []);
+  }, [selectedRoute]);
 
   const { scrollYProgress: rawProgress } = useScroll({
     target: stageRef,
@@ -301,7 +306,11 @@ export function MicroscopeTransition({
     const openT = clamp01((p - 0.16) / 0.08);
     return pinGeom.clipInsetY * (1 - openT);
   });
-  const portalRadius = useTransform(progress, [0, 0.16, 0.24], [52, 52, 0]);
+  const portalRadius = useTransform(
+    progress,
+    [0, 0.16, 0.24],
+    [pinGeom.pinRadius, pinGeom.pinRadius, 0]
+  );
   const portalClipPath = useMotionTemplate`inset(${portalClipY}% ${portalClipX}% ${portalClipY}% ${portalClipX}% round ${portalRadius}px)`;
 
   // PORTAL 2 (Live 3D Cell): In "milestones" zooms out of Pin #2 directly into 3D Cell -> Vertical DNA; in "about" fades cleanly out on Hero
@@ -321,7 +330,11 @@ export function MicroscopeTransition({
     const openT = clamp01((p - 0.16) / 0.08);
     return cellPinGeom.clipInsetY * (1 - openT);
   });
-  const cellRadius = useTransform(progress, [0, 0.16, 0.24], [52, 52, 0]);
+  const cellRadius = useTransform(
+    progress,
+    [0, 0.16, 0.24],
+    [cellPinGeom.pinRadius, cellPinGeom.pinRadius, 0]
+  );
   const cellPortalClipPath = useMotionTemplate`inset(${cellClipY}% ${cellClipX}% ${cellClipY}% ${cellClipX}% round ${cellRadius}px)`;
   const cellInternalProgress = useTransform(progress, [0.24, 1.0], [0, 1]);
   const cellWhiteBloomOpacity = useTransform(
@@ -418,13 +431,13 @@ export function MicroscopeTransition({
       ref={stageRef}
       data-portal-stage=""
       className={`relative ${
-        isSkills ? "h-[100svh]" : isAbout ? "h-[260vh]" : "h-[340vh]"
+        isSkills ? "min-h-[100svh]" : isAbout ? "h-[260vh]" : "h-[340vh]"
       }`}
     >
       <div
         className={
           isSkills
-            ? "relative h-[100svh] w-full overflow-hidden"
+            ? "relative min-h-[100svh] w-full overflow-x-clip"
             : "sticky top-0 h-[100svh] w-full overflow-hidden"
         }
       >
@@ -439,7 +452,11 @@ export function MicroscopeTransition({
             opacity: heroOpacity,
             transformOrigin: `${activePinOrigin.originX}px ${activePinOrigin.originY}px`,
           }}
-          className="relative z-10 h-full w-full"
+          className={
+            isSkills
+              ? "relative z-10 min-h-[100svh] w-full"
+              : "relative z-10 h-full w-full"
+          }
         >
           {hero}
         </motion.div>
@@ -469,7 +486,7 @@ export function MicroscopeTransition({
               rotate: isAbout ? portalRotate : -3.5,
               clipPath: isAbout
                 ? portalClipPath
-                : `inset(${pinGeom.clipInsetY}% ${pinGeom.clipInsetX}% ${pinGeom.clipInsetY}% ${pinGeom.clipInsetX}% round 52px)`,
+                : `inset(${pinGeom.clipInsetY}% ${pinGeom.clipInsetX}% ${pinGeom.clipInsetY}% ${pinGeom.clipInsetX}% round ${pinGeom.pinRadius}px)`,
               opacity: pinGeom.ready ? 1 : 0,
             }}
             className="absolute inset-0 origin-center overflow-hidden will-change-transform"
@@ -521,6 +538,14 @@ export function MicroscopeTransition({
                 className="object-cover"
               />
 
+              {/* Subtle Center Studio Rim So Vector Microscope Stands Out on Dark Mobile Pins */}
+              {isDark && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-[52.8%] left-[50%] z-10 h-[34%] w-[19%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(56,189,248,0.16)_0%,rgba(255,255,255,0.06)_38%,transparent_72%)] sm:h-[44%] sm:w-[32%] lg:h-[58%] lg:w-[48%]"
+                />
+              )}
+
               {/* Monumental Diagonal 3D Typography UNDER the Vector Microscope (Zero Expensive Mask Pass!) */}
               <motion.div
                 style={{ opacity: sloganOpacity }}
@@ -528,7 +553,7 @@ export function MicroscopeTransition({
               >
                 <motion.div
                   style={{ scale: sloganScale }}
-                  className="grid grid-cols-2 items-center gap-x-[31vw] gap-y-[4.2vw] -rotate-[13deg] will-change-transform"
+                  className="grid grid-cols-2 items-center gap-x-[158px] gap-y-4 -rotate-[13deg] will-change-transform sm:gap-x-[25vw] sm:gap-y-[3.8vw] lg:gap-x-[31vw] lg:gap-y-[4.2vw]"
                 >
                   <motion.p
                     style={{
@@ -536,7 +561,7 @@ export function MicroscopeTransition({
                       textShadow:
                         "0 2px 0 rgba(255,255,255,0.25), 0 5px 0 rgba(0,0,0,0.16), 0 14px 24px rgba(0,0,0,0.22)",
                     }}
-                    className="font-display text-right whitespace-nowrap text-[clamp(2rem,5vw,4.6rem)] leading-[0.88] font-bold tracking-[-0.04em] text-[#141519]/90 uppercase will-change-transform dark:text-[#F4F4F5]/90"
+                    className="font-display text-right whitespace-nowrap text-[1.15rem] leading-[0.88] font-bold tracking-[-0.04em] text-[#141519]/90 uppercase will-change-transform sm:text-[clamp(1.7rem,4vw,4.6rem)] lg:text-[clamp(2rem,5vw,4.6rem)] dark:text-[#F4F4F5]/90"
                   >
                     FROM
                   </motion.p>
@@ -547,7 +572,7 @@ export function MicroscopeTransition({
                       textShadow:
                         "0 2px 0 rgba(255,255,255,0.25), 0 5px 0 rgba(0,0,0,0.16), 0 14px 24px rgba(0,0,0,0.22)",
                     }}
-                    className="font-display text-left whitespace-nowrap text-[clamp(2rem,5vw,4.6rem)] leading-[0.88] font-bold tracking-[-0.04em] text-[#141519]/90 uppercase will-change-transform dark:text-[#F4F4F5]/90"
+                    className="font-display text-left whitespace-nowrap text-[1.15rem] leading-[0.88] font-bold tracking-[-0.04em] text-[#141519]/90 uppercase will-change-transform sm:text-[clamp(1.7rem,4vw,4.6rem)] lg:text-[clamp(2rem,5vw,4.6rem)] dark:text-[#F4F4F5]/90"
                   >
                     CELLS
                   </motion.p>
@@ -558,7 +583,7 @@ export function MicroscopeTransition({
                       textShadow:
                         "0 2px 0 rgba(255,255,255,0.25), 0 5px 0 rgba(0,0,0,0.16), 0 14px 24px rgba(0,0,0,0.22)",
                     }}
-                    className="font-display text-right whitespace-nowrap text-[clamp(2rem,5vw,4.6rem)] leading-[0.88] font-bold tracking-[-0.04em] text-[#141519]/90 uppercase will-change-transform dark:text-[#F4F4F5]/90"
+                    className="font-display text-right whitespace-nowrap text-[1.15rem] leading-[0.88] font-bold tracking-[-0.04em] text-[#141519]/90 uppercase will-change-transform sm:text-[clamp(1.7rem,4vw,4.6rem)] lg:text-[clamp(2rem,5vw,4.6rem)] dark:text-[#F4F4F5]/90"
                   >
                     TO
                   </motion.p>
@@ -569,7 +594,7 @@ export function MicroscopeTransition({
                       textShadow:
                         "0 2px 0 rgba(255,255,255,0.25), 0 5px 0 rgba(0,0,0,0.16), 0 14px 24px rgba(0,0,0,0.22)",
                     }}
-                    className="font-display text-left whitespace-nowrap text-[clamp(2rem,5vw,4.6rem)] leading-[0.88] font-bold tracking-[-0.04em] text-[#141519]/90 uppercase will-change-transform dark:text-[#F4F4F5]/90"
+                    className="font-display text-left whitespace-nowrap text-[1.15rem] leading-[0.88] font-bold tracking-[-0.04em] text-[#141519]/90 uppercase will-change-transform sm:text-[clamp(1.7rem,4vw,4.6rem)] lg:text-[clamp(2rem,5vw,4.6rem)] dark:text-[#F4F4F5]/90"
                   >
                     CODE
                   </motion.p>
@@ -577,7 +602,7 @@ export function MicroscopeTransition({
               </motion.div>
 
               {/* Infinite-Resolution 3D-Shaded Vector Microscope */}
-              <div className="pointer-events-none absolute top-[52.8%] left-[50%] z-20 aspect-square w-[44%] -translate-x-1/2 -translate-y-1/2">
+              <div className="pointer-events-none absolute top-[52.8%] left-[50%] z-20 aspect-square w-[13.5%] -translate-x-1/2 -translate-y-1/2 sm:w-[28%] lg:w-[44%]">
                 <VectorMicroscope
                   outerRingRotate={outerRingRotate}
                   innerRingRotate={innerRingRotate}
@@ -613,7 +638,7 @@ export function MicroscopeTransition({
               y: isAbout ? -cellPinGeom.dy : cellPortalY,
               rotate: isAbout ? 3.2 : cellPortalRotate,
               clipPath: isAbout
-                ? `inset(${cellPinGeom.clipInsetY}% ${cellPinGeom.clipInsetX}% ${cellPinGeom.clipInsetY}% ${cellPinGeom.clipInsetX}% round 52px)`
+                ? `inset(${cellPinGeom.clipInsetY}% ${cellPinGeom.clipInsetX}% ${cellPinGeom.clipInsetY}% ${cellPinGeom.clipInsetX}% round ${cellPinGeom.pinRadius}px)`
                 : cellPortalClipPath,
               opacity: cellPinGeom.ready ? 1 : 0,
             }}

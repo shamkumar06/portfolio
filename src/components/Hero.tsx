@@ -29,7 +29,7 @@ function Bubbling3DName({ prefersReduced }: { prefersReduced: boolean | null }) 
       transition={{ duration: 1.25, delay: 0.08, ease: EASE_CINEMATIC }}
       onMouseLeave={() => setHoveredIdx(null)}
       style={{ perspective: 900 }}
-      className="font-display inline-flex whitespace-nowrap text-[1.95rem] leading-[1.12] font-bold tracking-tight text-[var(--ink)] select-none sm:text-[2.65rem] lg:text-[2.8rem] xl:text-[3.3rem]"
+      className="font-display inline-flex whitespace-nowrap text-[1.75rem] leading-[1.12] font-bold tracking-tight text-[var(--ink)] select-none sm:text-[2.65rem] lg:text-[2.8rem] xl:text-[3.3rem]"
       aria-label="G. Sham Kumar"
     >
       {NAME_CHARS.map((char, idx) => {
@@ -219,7 +219,7 @@ export function Hero({
     <section
       ref={sectionRef}
       id={previewOnly ? undefined : "top"}
-      className="relative flex min-h-[100svh] items-center pt-20 pb-10 sm:pt-24 sm:pb-12"
+      className="relative flex min-h-[100svh] items-center pt-16 pb-6 sm:pt-24 sm:pb-12"
     >
       {/* Hanging Spiderweb & Spider Decoration — Anchored to Top Edge (Auto Light & Dark) */}
       <motion.div
@@ -245,14 +245,14 @@ export function Hero({
           },
         }}
         style={{ transformOrigin: "top center" }}
-        className="pointer-events-none absolute top-0 left-2 z-20 aspect-square w-[112px] select-none sm:left-6 sm:w-[155px] lg:left-[47%] lg:w-[205px] lg:-translate-x-1/2 xl:w-[225px]"
+        className="pointer-events-none absolute top-0 left-2 z-20 aspect-square w-[92px] select-none sm:left-6 sm:w-[155px] lg:left-[47%] lg:w-[205px] lg:-translate-x-1/2 xl:w-[225px]"
       >
         <Image
           src="/images/spider-web-light.png"
           alt=""
           fill
           priority
-          sizes="(max-width: 640px) 112px, (max-width: 1024px) 155px, 225px"
+          sizes="(max-width: 640px) 92px, (max-width: 1024px) 155px, 225px"
           className="block object-contain object-top opacity-85 dark:hidden"
         />
         <Image
@@ -260,24 +260,24 @@ export function Hero({
           alt=""
           fill
           priority
-          sizes="(max-width: 640px) 112px, (max-width: 1024px) 155px, 225px"
+          sizes="(max-width: 640px) 92px, (max-width: 1024px) 155px, 225px"
           className="hidden object-contain object-top opacity-80 dark:block"
         />
       </motion.div>
 
-      <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-10 px-5 sm:gap-12 sm:px-8 lg:grid-cols-12 lg:gap-12">
+      <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-5 px-5 sm:gap-10 sm:px-8 lg:grid-cols-12 lg:gap-12">
         {/* Left Column — Welcome Copy, 3D Bubbling Single-Line Name, Bio & Pinned Lab Snapshot */}
         <div className="relative z-10 order-2 lg:order-1 lg:col-span-6">
           <motion.p
             initial={skipIntro ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.9, delay: 0.04, ease: EASE_CINEMATIC }}
-            className="mb-1.5 font-mono text-[11px] tracking-[0.16em] text-[var(--ink-subtle)] uppercase sm:text-xs"
+            className="mb-1 font-mono text-[10px] tracking-[0.16em] text-[var(--ink-subtle)] uppercase sm:mb-1.5 sm:text-xs"
           >
             Welcome to my portfolio · Glad you&apos;re here
           </motion.p>
 
-          <div className="py-1">
+          <div className="py-0.5 sm:py-1">
             <Bubbling3DName prefersReduced={skipIntro} />
           </div>
 
@@ -287,7 +287,7 @@ export function Hero({
             animate={{ scaleX: 1, opacity: 1 }}
             transition={{ duration: 1.15, delay: 0.28, ease: EASE_CINEMATIC }}
             style={{ transformOrigin: "left" }}
-            className="mt-4 h-[1.5px] w-20 bg-[var(--ink)]/30 sm:mt-5 sm:w-28"
+            className="mt-2.5 h-[1.5px] w-16 bg-[var(--ink)]/30 sm:mt-5 sm:w-28"
           />
 
           {/* Bio */}
@@ -295,7 +295,7 @@ export function Hero({
             initial={skipIntro ? false : { opacity: 0, y: 22 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 1.15, delay: 0.42, ease: EASE_CINEMATIC }}
-            className="mt-5 max-w-lg text-[15px] leading-relaxed text-[var(--ink-muted)] sm:mt-6 sm:text-lg sm:leading-relaxed"
+            className="mt-3 max-w-lg text-[13.5px] leading-snug text-[var(--ink-muted)] sm:mt-6 sm:text-lg sm:leading-relaxed"
           >
             Biotechnology undergraduate advancing into Computational
             Biology—uniting wet-lab rigor, bio-instrumentation, and
@@ -307,7 +307,7 @@ export function Hero({
             initial={skipIntro ? false : { opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 1.05, delay: 0.54, ease: EASE_CINEMATIC }}
-            className="mt-3 max-w-lg text-xs leading-relaxed text-[var(--ink-subtle)] sm:text-sm"
+            className="mt-2 max-w-lg text-[11.5px] leading-snug text-[var(--ink-subtle)] sm:mt-3 sm:text-sm"
           >
             Step inside to explore my academic journey, interdisciplinary
             research, wet-lab training, and builds—from cells to code.
@@ -318,7 +318,7 @@ export function Hero({
             initial={skipIntro ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.9, delay: 0.45, ease: EASE_CINEMATIC }}
-            className="mt-8 sm:mt-9"
+            className="mt-5 sm:mt-9"
           >
             <div className="flex flex-nowrap items-center gap-3 sm:gap-5">
               {/* Pin #1: ABOUT (Live Microscope Projection Inside Bezel) */}
@@ -342,7 +342,7 @@ export function Hero({
                   <div
                     id={previewOnly ? undefined : "hero-pinned-lab"}
                     data-pin="lab"
-                    className="relative aspect-video w-[calc(41vw-14px)] max-w-[156px] overflow-hidden rounded-lg bg-[#ECE9E2] sm:w-[192px] sm:max-w-none dark:bg-[#0B0C10]"
+                    className="relative aspect-video w-[calc(40vw-12px)] max-w-[148px] overflow-hidden rounded-lg bg-[#ECE9E2] sm:w-[192px] sm:max-w-none dark:bg-[#0B0C10]"
                   />
                   <div className="mt-1.5 flex items-center justify-between gap-1 px-1 font-mono text-[7.5px] tracking-[0.1em] whitespace-nowrap uppercase sm:text-[8.5px] sm:tracking-[0.12em]">
                     <span className="font-bold text-[var(--ink)]">ABOUT</span>
@@ -374,7 +374,7 @@ export function Hero({
                   <div
                     id={previewOnly ? undefined : "hero-pinned-cell"}
                     data-pin="cell"
-                    className="relative aspect-video w-[calc(41vw-14px)] max-w-[156px] overflow-hidden rounded-lg bg-[#06070B] sm:w-[192px] sm:max-w-none"
+                    className="relative aspect-video w-[calc(40vw-12px)] max-w-[148px] overflow-hidden rounded-lg bg-[#06070B] sm:w-[192px] sm:max-w-none"
                   >
                     {previewOnly && (
                       <div
@@ -403,7 +403,7 @@ export function Hero({
               </button>
             </div>
 
-            <p className="mt-3 font-mono text-[10px] tracking-[0.14em] text-[var(--ink-subtle)] uppercase">
+            <p className="mt-2 font-mono text-[9.5px] tracking-[0.14em] text-[var(--ink-subtle)] uppercase sm:mt-3 sm:text-[10px]">
               (Click &amp; Scroll)
             </p>
           </motion.div>
@@ -427,7 +427,7 @@ export function Hero({
             onMouseMove={handlePhotoMove}
             onMouseEnter={() => setPhotoHovered(true)}
             onMouseLeave={handlePhotoLeave}
-            className="relative isolate mx-auto w-full max-w-[540px] px-2 py-2 sm:px-4 sm:py-4"
+            className="relative isolate mx-auto w-full max-w-[300px] px-2 py-1 sm:max-w-[460px] sm:px-4 sm:py-4 lg:max-w-[540px]"
           >
             {/* Solid Offset Architectural Backdrop Shape (Strictly Behind at z-0) */}
             <motion.div
@@ -507,7 +507,7 @@ export function Hero({
                         rotateY,
                       }
                 }
-                className="relative aspect-[4/3] w-full overflow-hidden rounded-tl-[3rem] rounded-tr-[1.25rem] rounded-br-[3rem] rounded-bl-[1.25rem] bg-[var(--surface-subtle)] shadow-2xl shadow-black/15 ring-1 ring-black/[0.08] will-change-transform sm:rounded-tl-[4.25rem] sm:rounded-tr-[1.5rem] sm:rounded-br-[4.25rem] sm:rounded-bl-[1.5rem] dark:shadow-black/70 dark:ring-white/[0.1]"
+                className="relative aspect-[16/10] w-full overflow-hidden rounded-tl-[2.5rem] rounded-tr-[1rem] rounded-br-[2.5rem] rounded-bl-[1rem] bg-[var(--surface-subtle)] shadow-2xl shadow-black/15 ring-1 ring-black/[0.08] will-change-transform sm:aspect-[4/3] sm:rounded-tl-[4.25rem] sm:rounded-tr-[1.5rem] sm:rounded-br-[4.25rem] sm:rounded-bl-[1.5rem] dark:shadow-black/70 dark:ring-white/[0.1]"
               >
                 <motion.div
                   initial={skipIntro ? false : { scale: 1.15 }}

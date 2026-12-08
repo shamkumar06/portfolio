@@ -438,10 +438,14 @@ export function CellDnaCanvas({
       let pointerGain = 1;
       let zoomRatio = 0;
 
+      const portraitAspect = camera.aspect < 1 ? Math.max(camera.aspect, 0.45) : 1;
+      const portraitZBoost = camera.aspect < 1 ? (1 - portraitAspect) * 4.2 : 0;
+      const restingCamZ = 9.2 + portraitZBoost;
+
       if (p < 0.28) {
         const t = p / 0.28;
         const eased = 1 - Math.pow(1 - t, 2.2);
-        camZ = THREE.MathUtils.lerp(9.2, 3.85, eased);
+        camZ = THREE.MathUtils.lerp(restingCamZ, 3.85, eased);
       } else if (p < 0.54 || !selectedBondRef.current) {
         const t = Math.min(1, (p - 0.28) / 0.26);
         const eased = 1 - Math.pow(1 - t, 2.1);
@@ -457,8 +461,10 @@ export function CellDnaCanvas({
         pointerGain = 1 - eased * 0.9;
       }
 
-      // Smooth telescopic FOV + Clockwise 3D space rotation during milestone zoom
-      const targetFov = THREE.MathUtils.lerp(42, 22, zoomRatio);
+      // Smooth telescopic FOV (adapts cleanly to portrait phones so the full cell fits inside Pin #2) + Clockwise spin
+      const baseFov =
+        camera.aspect < 1 ? Math.min(78, 42 * (1.02 / portraitAspect)) : 42;
+      const targetFov = THREE.MathUtils.lerp(baseFov, 22, zoomRatio);
       if (Math.abs(camera.fov - targetFov) > 0.05) {
         camera.fov = targetFov;
         camera.updateProjectionMatrix();
