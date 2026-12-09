@@ -1,8 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import {
+  AnimatePresence,
   motion,
   useMotionTemplate,
   useMotionValue,
@@ -146,9 +147,31 @@ export function Hero({
 }) {
   const sectionRef = useRef<HTMLElement>(null);
   const photoContainerRef = useRef<HTMLDivElement>(null);
+  const diveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const prefersReduced = useReducedMotion();
+  const [enteringRoute, setEnteringRoute] = useState<
+    "about" | "milestones" | null
+  >(null);
   const skipIntro =
     Boolean(prefersReduced) || previewOnly || suppressIntro || lightweightPins;
+
+  useEffect(() => {
+    return () => {
+      if (diveTimerRef.current) clearTimeout(diveTimerRef.current);
+    };
+  }, []);
+
+  const handlePortalTap = (route: "about" | "milestones") => {
+    if (!lightweightPins || prefersReduced) {
+      onSelectRoute?.(route);
+      return;
+    }
+    if (enteringRoute) return;
+    setEnteringRoute(route);
+    diveTimerRef.current = setTimeout(() => {
+      onSelectRoute?.(route);
+    }, 410);
+  };
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
@@ -222,7 +245,7 @@ export function Hero({
     <section
       ref={sectionRef}
       id={previewOnly ? undefined : "top"}
-      className="relative flex min-h-[100svh] items-center pt-16 pb-6 sm:pt-24 sm:pb-12"
+      className="relative flex min-h-[100svh] items-center pt-10 pb-6 sm:pt-24 sm:pb-12"
     >
       {/* Hanging Spiderweb & Spider Decoration — Anchored to Top Edge (Auto Light & Dark) */}
       <motion.div
@@ -248,14 +271,14 @@ export function Hero({
           },
         }}
         style={{ transformOrigin: "top center" }}
-        className="pointer-events-none absolute top-0 left-2 z-20 aspect-square w-[92px] select-none sm:left-6 sm:w-[155px] lg:left-[47%] lg:w-[205px] lg:-translate-x-1/2 xl:w-[225px]"
+        className="pointer-events-none absolute top-0 right-2 left-auto z-20 aspect-square w-[82px] select-none sm:right-auto sm:left-6 sm:w-[155px] lg:left-[47%] lg:w-[205px] lg:-translate-x-1/2 xl:w-[225px]"
       >
         <Image
           src="/images/spider-web-light.png"
           alt=""
           fill
           priority
-          sizes="(max-width: 640px) 92px, (max-width: 1024px) 155px, 225px"
+          sizes="(max-width: 640px) 82px, (max-width: 1024px) 155px, 225px"
           className="block object-contain object-top opacity-85 dark:hidden"
         />
         <Image
@@ -263,19 +286,19 @@ export function Hero({
           alt=""
           fill
           priority
-          sizes="(max-width: 640px) 92px, (max-width: 1024px) 155px, 225px"
+          sizes="(max-width: 640px) 82px, (max-width: 1024px) 155px, 225px"
           className="hidden object-contain object-top opacity-80 dark:block"
         />
       </motion.div>
 
-      <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-5 px-5 sm:gap-10 sm:px-8 lg:grid-cols-12 lg:gap-12">
-        {/* Left Column — Welcome Copy, 3D Bubbling Single-Line Name, Bio & Pinned Lab Snapshot */}
-        <div className="relative z-10 order-2 lg:order-1 lg:col-span-6">
+      <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-4 px-5 sm:gap-8 sm:px-8 lg:grid-cols-12 lg:gap-x-12 lg:gap-y-0">
+        {/* Block 1 — Top on Mobile, Top-Left on Desktop: Welcome Copy, Name & Rule */}
+        <div className="relative z-10 order-1 lg:col-start-1 lg:col-end-7 lg:row-start-1 lg:self-end">
           <motion.p
             initial={skipIntro ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.9, delay: 0.04, ease: EASE_CINEMATIC }}
-            className="mb-1 font-mono text-[10px] tracking-[0.16em] text-[var(--ink-subtle)] uppercase sm:mb-1.5 sm:text-xs"
+            className="mb-1 pr-14 font-mono text-[10px] tracking-[0.16em] text-[var(--ink-subtle)] uppercase sm:mb-1.5 sm:pr-0 sm:text-xs"
           >
             Welcome to my portfolio · Glad you&apos;re here
           </motion.p>
@@ -290,15 +313,18 @@ export function Hero({
             animate={{ scaleX: 1, opacity: 1 }}
             transition={{ duration: 1.15, delay: 0.28, ease: EASE_CINEMATIC }}
             style={{ transformOrigin: "left" }}
-            className="mt-2.5 h-[1.5px] w-16 bg-[var(--ink)]/30 sm:mt-5 sm:w-28"
+            className="mt-2 h-[1.5px] w-16 bg-[var(--ink)]/30 sm:mt-5 sm:w-28"
           />
+        </div>
 
+        {/* Block 3 — Bottom on Mobile, Bottom-Left on Desktop: Bio & Pinned Live Portals */}
+        <div className="relative z-10 order-3 lg:col-start-1 lg:col-end-7 lg:row-start-2 lg:self-start">
           {/* Bio */}
           <motion.p
             initial={skipIntro ? false : { opacity: 0, y: 22 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 1.15, delay: 0.42, ease: EASE_CINEMATIC }}
-            className="mt-3 max-w-lg text-[13.5px] leading-snug text-[var(--ink-muted)] sm:mt-6 sm:text-lg sm:leading-relaxed"
+            className="max-w-lg text-[13.5px] leading-snug text-[var(--ink-muted)] sm:mt-6 sm:text-lg sm:leading-relaxed"
           >
             Biotechnology undergraduate advancing into Computational
             Biology—uniting wet-lab rigor, bio-instrumentation, and
@@ -316,143 +342,250 @@ export function Hero({
             research, wet-lab training, and builds—from cells to code.
           </motion.p>
 
-          {/* Side-by-Side Interactive Nailed Live Portals: #1 ABOUT (Microscope) + #2 MILESTONES (Live 3D Cell) */}
+          {/* Side-by-Side (Desktop) / Stacked One-by-One Floating Paper Prints (Mobile) */}
           <motion.div
             initial={skipIntro ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.9, delay: 0.45, ease: EASE_CINEMATIC }}
-            className="mt-5 sm:mt-9"
+            className="mt-6 md:mt-9"
           >
-            <div className="flex flex-nowrap items-center gap-3 sm:gap-5">
-              {/* Pin #1: ABOUT (Live Microscope Projection Inside Bezel) */}
-              <button
-                type="button"
-                onClick={() => onSelectRoute?.("about")}
-                style={{
-                  transform: "rotate(-3.5deg)",
-                  transformOrigin: "50% 43%",
-                }}
-                className="group relative inline-block shrink-0 cursor-pointer text-left focus:outline-none"
+            <div className="flex flex-col items-center gap-7 md:flex-row md:flex-nowrap md:items-center md:gap-5">
+              {/* Pin #1: ABOUT */}
+              <motion.div
+                initial={
+                  lightweightPins && !prefersReduced
+                    ? { opacity: 0, x: -30, y: -44, rotate: -14, scale: 0.84 }
+                    : false
+                }
+                animate={
+                  lightweightPins && !prefersReduced
+                    ? enteringRoute === "about"
+                      ? { opacity: 1, x: 0, y: -8, rotate: 0, scale: 1.09 }
+                      : {
+                          opacity: 1,
+                          x: 0,
+                          y: [0, -3.5, 0],
+                          rotate: [-2.2, 0.8, -2.2],
+                          scale: 1,
+                        }
+                    : undefined
+                }
+                transition={
+                  enteringRoute === "about"
+                    ? { duration: 0.32, ease: EASE_CINEMATIC }
+                    : lightweightPins && !prefersReduced
+                      ? {
+                          opacity: { duration: 0.55, delay: 0.08 },
+                          x: { duration: 0.95, delay: 0.08, ease: [0.22, 1, 0.36, 1] },
+                          scale: { duration: 0.95, delay: 0.08, ease: [0.22, 1, 0.36, 1] },
+                          y: {
+                            duration: 5.4,
+                            delay: 1.0,
+                            repeat: Infinity,
+                            ease: "easeInOut",
+                          },
+                          rotate: {
+                            duration: 5.4,
+                            delay: 0.08,
+                            repeat: Infinity,
+                            ease: "easeInOut",
+                          },
+                        }
+                      : undefined
+                }
+                style={
+                  lightweightPins ? { transformOrigin: "50% 6%" } : undefined
+                }
+                className="w-full max-w-[300px] md:w-auto md:max-w-none"
               >
-                <PushpinNail />
-                <div
-                  className={`rounded-xl bg-[#FAF8F4] p-1.5 pb-2 transition-all duration-300 dark:bg-[#191B21] ${
-                    selectedRoute === "about"
-                      ? "shadow-[0_22px_44px_-8px_rgba(0,0,0,0.34)] ring-2 ring-[var(--ink)] dark:shadow-[0_24px_48px_-8px_rgba(0,0,0,0.9)]"
-                      : "opacity-95 shadow-[0_14px_28px_-10px_rgba(0,0,0,0.2)] ring-1 ring-black/10 hover:opacity-100 dark:ring-white/15"
-                  }`}
+                <button
+                  type="button"
+                  onClick={() => handlePortalTap("about")}
+                  style={
+                    lightweightPins
+                      ? undefined
+                      : {
+                          transform: "rotate(-3.5deg)",
+                          transformOrigin: "50% 43%",
+                        }
+                  }
+                  className="group relative block w-full shrink-0 cursor-pointer text-left focus:outline-none active:scale-[0.98] md:inline-block md:w-auto"
                 >
+                  <PushpinNail />
                   <div
-                    id={previewOnly || lightweightPins ? undefined : "hero-pinned-lab"}
-                    data-pin="lab"
-                    className="relative aspect-video w-[calc(40vw-12px)] max-w-[148px] overflow-hidden rounded-lg bg-[#ECE9E2] sm:w-[192px] sm:max-w-none dark:bg-[#0B0C10]"
+                    className={`rounded-2xl bg-[#FAF8F4] p-2 pb-2.5 transition-all duration-300 md:rounded-xl md:p-1.5 md:pb-2 dark:bg-[#191B21] ${
+                      selectedRoute === "about" || enteringRoute === "about"
+                        ? "shadow-[0_24px_48px_-8px_rgba(0,0,0,0.4)] ring-2 ring-[var(--ink)] dark:shadow-[0_26px_52px_-8px_rgba(0,0,0,0.92)]"
+                        : "opacity-95 shadow-[0_18px_36px_-10px_rgba(0,0,0,0.28)] ring-1 ring-black/10 hover:opacity-100 dark:ring-white/15"
+                    }`}
                   >
-                    {lightweightPins && !previewOnly && (
-                      <div
-                        aria-hidden="true"
-                        className="relative flex h-full w-full items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_50%_50%,rgba(56,189,248,0.16)_0%,rgba(255,255,255,0.05)_42%,transparent_76%)] select-none"
-                      >
-                        <div className="grid grid-cols-2 items-center gap-x-10 gap-y-0.5 -rotate-[12deg] font-display text-[9px] font-bold tracking-tight text-[#141519]/85 uppercase dark:text-[#F4F4F5]/90">
-                          <span className="text-right">FROM</span>
-                          <span className="text-left">CELLS</span>
-                          <span className="text-right">TO</span>
-                          <span className="text-left">CODE</span>
-                        </div>
-                        <svg
-                          viewBox="0 0 64 64"
-                          className="absolute h-12 w-12 drop-shadow-[0_4px_10px_rgba(0,0,0,0.45)]"
-                          fill="none"
+                    <div
+                      id={previewOnly || lightweightPins ? undefined : "hero-pinned-lab"}
+                      data-pin="lab"
+                      className="relative aspect-video w-full overflow-hidden rounded-xl bg-[#ECE9E2] md:w-[192px] md:rounded-lg dark:bg-[#0B0C10]"
+                    >
+                      {lightweightPins && !previewOnly && (
+                        <div
+                          aria-hidden="true"
+                          className="relative flex h-full w-full items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_50%_50%,rgba(56,189,248,0.2)_0%,rgba(255,255,255,0.06)_44%,transparent_78%)] select-none"
                         >
-                          <rect x="20" y="38" width="24" height="16" rx="6" fill="#27272A" />
-                          <rect x="24" y="14" width="16" height="22" rx="7" fill="#3F3F46" />
-                          <circle cx="32" cy="29" r="10.5" fill="#111318" stroke="#E4E4E7" strokeOpacity="0.4" strokeWidth="1.6" />
-                          <circle cx="32" cy="29" r="7" fill="#090A0D" stroke="#DC2626" strokeOpacity="0.7" strokeWidth="1" />
-                          <circle cx="32" cy="29" r="4" fill="#06B6D4" fillOpacity="0.22" />
-                        </svg>
-                      </div>
-                    )}
+                          <div className="grid grid-cols-2 items-center gap-x-24 gap-y-1 -rotate-[12deg] font-display text-[17px] leading-none font-bold tracking-tight text-[#141519]/90 uppercase dark:text-[#F4F4F5]/95">
+                            <span className="text-right">FROM</span>
+                            <span className="text-left">CELLS</span>
+                            <span className="text-right">TO</span>
+                            <span className="text-left">CODE</span>
+                          </div>
+                          <svg
+                            viewBox="0 0 80 80"
+                            className="absolute h-24 w-24 drop-shadow-[0_6px_14px_rgba(0,0,0,0.5)]"
+                            fill="none"
+                          >
+                            <rect x="24" y="47" width="32" height="21" rx="7" fill="#27272A" />
+                            <rect x="30" y="17" width="20" height="28" rx="9" fill="#3F3F46" />
+                            <circle cx="40" cy="36" r="14" fill="#111318" stroke="#E4E4E7" strokeOpacity="0.48" strokeWidth="2" />
+                            <circle cx="40" cy="36" r="9.5" fill="#090A0D" stroke="#DC2626" strokeOpacity="0.78" strokeWidth="1.2" />
+                            <circle cx="40" cy="36" r="5.5" fill="#06B6D4" fillOpacity="0.28" />
+                          </svg>
+                        </div>
+                      )}
+                    </div>
+                    <div className="mt-2 flex items-center justify-between gap-1 px-1.5 font-mono text-[10.5px] tracking-[0.12em] whitespace-nowrap uppercase md:mt-1.5 md:px-1 md:text-[8.5px]">
+                      <span className="font-bold text-[var(--ink)]">ABOUT</span>
+                      <span className="text-[var(--ink-subtle)]">
+                        {lightweightPins
+                          ? "TAP TO OPEN →"
+                          : selectedRoute === "about"
+                            ? "SCROLL ↓"
+                            : "CLICK"}
+                      </span>
+                    </div>
                   </div>
-                  <div className="mt-1.5 flex items-center justify-between gap-1 px-1 font-mono text-[7.5px] tracking-[0.1em] whitespace-nowrap uppercase sm:text-[8.5px] sm:tracking-[0.12em]">
-                    <span className="font-bold text-[var(--ink)]">ABOUT</span>
-                    <span className="text-[var(--ink-subtle)]">
-                      {lightweightPins
-                        ? "TAP →"
-                        : selectedRoute === "about"
-                          ? "SCROLL ↓"
-                          : "CLICK"}
-                    </span>
-                  </div>
-                </div>
-              </button>
+                </button>
+              </motion.div>
 
-              {/* Pin #2: MILESTONES (Live 3D Cell Projection Inside Bezel — Zero Thumbnail!) */}
-              <button
-                type="button"
-                onClick={() => onSelectRoute?.("milestones")}
-                style={{
-                  transform: "rotate(3.2deg)",
-                  transformOrigin: "50% 43%",
-                }}
-                className="group relative inline-block shrink-0 cursor-pointer text-left focus:outline-none"
+              {/* Pin #2: MILESTONES */}
+              <motion.div
+                initial={
+                  lightweightPins && !prefersReduced
+                    ? { opacity: 0, x: 30, y: -48, rotate: 14, scale: 0.84 }
+                    : false
+                }
+                animate={
+                  lightweightPins && !prefersReduced
+                    ? enteringRoute === "milestones"
+                      ? { opacity: 1, x: 0, y: -8, rotate: 0, scale: 1.09 }
+                      : {
+                          opacity: 1,
+                          x: 0,
+                          y: [0, -3.5, 0],
+                          rotate: [2.2, -0.8, 2.2],
+                          scale: 1,
+                        }
+                    : undefined
+                }
+                transition={
+                  enteringRoute === "milestones"
+                    ? { duration: 0.32, ease: EASE_CINEMATIC }
+                    : lightweightPins && !prefersReduced
+                      ? {
+                          opacity: { duration: 0.55, delay: 0.24 },
+                          x: { duration: 0.95, delay: 0.24, ease: [0.22, 1, 0.36, 1] },
+                          scale: { duration: 0.95, delay: 0.24, ease: [0.22, 1, 0.36, 1] },
+                          y: {
+                            duration: 6.1,
+                            delay: 1.2,
+                            repeat: Infinity,
+                            ease: "easeInOut",
+                          },
+                          rotate: {
+                            duration: 6.1,
+                            delay: 0.24,
+                            repeat: Infinity,
+                            ease: "easeInOut",
+                          },
+                        }
+                      : undefined
+                }
+                style={
+                  lightweightPins ? { transformOrigin: "50% 6%" } : undefined
+                }
+                className="w-full max-w-[300px] md:w-auto md:max-w-none"
               >
-                <PushpinNail />
-                <div
-                  className={`rounded-xl bg-[#FAF8F4] p-1.5 pb-2 transition-all duration-300 dark:bg-[#191B21] ${
-                    selectedRoute === "milestones"
-                      ? "shadow-[0_22px_44px_-8px_rgba(0,0,0,0.34)] ring-2 ring-[var(--ink)] dark:shadow-[0_24px_48px_-8px_rgba(0,0,0,0.9)]"
-                      : "opacity-95 shadow-[0_14px_28px_-10px_rgba(0,0,0,0.2)] ring-1 ring-black/10 hover:opacity-100 dark:ring-white/15"
-                  }`}
+                <button
+                  type="button"
+                  onClick={() => handlePortalTap("milestones")}
+                  style={
+                    lightweightPins
+                      ? undefined
+                      : {
+                          transform: "rotate(3.2deg)",
+                          transformOrigin: "50% 43%",
+                        }
+                  }
+                  className="group relative block w-full shrink-0 cursor-pointer text-left focus:outline-none active:scale-[0.98] md:inline-block md:w-auto"
                 >
+                  <PushpinNail />
                   <div
-                    id={previewOnly || lightweightPins ? undefined : "hero-pinned-cell"}
-                    data-pin="cell"
-                    className="relative aspect-video w-[calc(40vw-12px)] max-w-[148px] overflow-hidden rounded-lg bg-[#06070B] sm:w-[192px] sm:max-w-none"
+                    className={`rounded-2xl bg-[#FAF8F4] p-2 pb-2.5 transition-all duration-300 md:rounded-xl md:p-1.5 md:pb-2 dark:bg-[#191B21] ${
+                      selectedRoute === "milestones" ||
+                      enteringRoute === "milestones"
+                        ? "shadow-[0_24px_48px_-8px_rgba(0,0,0,0.4)] ring-2 ring-[var(--ink)] dark:shadow-[0_26px_52px_-8px_rgba(0,0,0,0.92)]"
+                        : "opacity-95 shadow-[0_18px_36px_-10px_rgba(0,0,0,0.28)] ring-1 ring-black/10 hover:opacity-100 dark:ring-white/15"
+                    }`}
                   >
-                    {(previewOnly || lightweightPins) && (
-                      <div
-                        aria-hidden="true"
-                        className="flex h-full w-full items-center justify-center"
-                        style={{
-                          background:
-                            "radial-gradient(circle at center, rgba(16,185,129,0.22) 0%, rgba(6,182,212,0.08) 42%, rgba(6,7,11,1) 74%)",
-                        }}
-                      >
-                        <svg viewBox="0 0 120 72" className="h-full w-full">
-                          <circle cx="60" cy="36" r="30" fill="#10B981" fillOpacity="0.16" stroke="#10B981" strokeOpacity="0.55" strokeWidth="1.2" strokeDasharray="3 3" />
-                          <circle cx="60" cy="36" r="14" fill="#8B5CF6" fillOpacity="0.28" stroke="#A78BFA" strokeOpacity="0.6" strokeWidth="1" />
-                          <rect x="38" y="24" width="7" height="3.2" rx="1.6" transform="rotate(-25 38 24)" fill="#F59E0B" />
-                          <rect x="76" y="42" width="7" height="3.2" rx="1.6" transform="rotate(20 76 42)" fill="#F59E0B" />
-                          <circle cx="44" cy="48" r="2" fill="#06B6D4" />
-                          <circle cx="77" cy="24" r="2" fill="#06B6D4" />
-                          <path d="M56 26 Q64 31 56 36 T56 46" stroke="#10B981" strokeWidth="1.8" fill="none" />
-                          <path d="M64 26 Q56 31 64 36 T64 46" stroke="#06B6D4" strokeWidth="1.8" fill="none" />
-                        </svg>
-                      </div>
-                    )}
+                    <div
+                      id={previewOnly || lightweightPins ? undefined : "hero-pinned-cell"}
+                      data-pin="cell"
+                      className="relative aspect-video w-full overflow-hidden rounded-xl bg-[#06070B] md:w-[192px] md:rounded-lg"
+                    >
+                      {(previewOnly || lightweightPins) && (
+                        <div
+                          aria-hidden="true"
+                          className="flex h-full w-full items-center justify-center"
+                          style={{
+                            background:
+                              "radial-gradient(circle at center, rgba(16,185,129,0.24) 0%, rgba(6,182,212,0.1) 44%, rgba(6,7,11,1) 76%)",
+                          }}
+                        >
+                          <svg viewBox="0 0 180 102" className="h-full w-full">
+                            <circle cx="90" cy="51" r="42" fill="#10B981" fillOpacity="0.16" stroke="#10B981" strokeOpacity="0.58" strokeWidth="1.5" strokeDasharray="4 4" />
+                            <circle cx="90" cy="51" r="21" fill="#8B5CF6" fillOpacity="0.28" stroke="#A78BFA" strokeOpacity="0.65" strokeWidth="1.2" />
+                            <rect x="57" y="34" width="11" height="4.8" rx="2.4" transform="rotate(-25 57 34)" fill="#F59E0B" />
+                            <rect x="114" y="60" width="11" height="4.8" rx="2.4" transform="rotate(20 114 60)" fill="#F59E0B" />
+                            <rect x="112" y="30" width="9" height="4" rx="2" transform="rotate(35 112 30)" fill="#F59E0B" opacity="0.85" />
+                            <circle cx="65" cy="68" r="2.8" fill="#06B6D4" />
+                            <circle cx="115" cy="40" r="2.6" fill="#06B6D4" />
+                            <circle cx="72" cy="30" r="2.2" fill="#34D399" />
+                            <path d="M84 36 Q96 43 84 51 T84 66" stroke="#10B981" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+                            <path d="M96 36 Q84 43 96 51 T96 66" stroke="#06B6D4" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+                          </svg>
+                        </div>
+                      )}
+                    </div>
+                    <div className="mt-2 flex items-center justify-between gap-1 px-1.5 font-mono text-[10.5px] tracking-[0.12em] whitespace-nowrap uppercase md:mt-1.5 md:px-1 md:text-[8.5px]">
+                      <span className="font-bold text-[var(--ink)]">
+                        MILESTONES
+                      </span>
+                      <span className="text-[var(--ink-subtle)]">
+                        {lightweightPins
+                          ? "TAP TO OPEN →"
+                          : selectedRoute === "milestones"
+                            ? "SCROLL ↓"
+                            : "CLICK"}
+                      </span>
+                    </div>
                   </div>
-                  <div className="mt-1.5 flex items-center justify-between gap-1 px-1 font-mono text-[7.5px] tracking-[0.1em] whitespace-nowrap uppercase sm:text-[8.5px] sm:tracking-[0.12em]">
-                    <span className="font-bold text-[var(--ink)]">
-                      MILESTONES
-                    </span>
-                    <span className="text-[var(--ink-subtle)]">
-                      {lightweightPins
-                        ? "TAP →"
-                        : selectedRoute === "milestones"
-                          ? "SCROLL ↓"
-                          : "CLICK"}
-                    </span>
-                  </div>
-                </div>
-              </button>
+                </button>
+              </motion.div>
             </div>
 
-            <p className="mt-2 font-mono text-[9.5px] tracking-[0.14em] text-[var(--ink-subtle)] uppercase sm:mt-3 sm:text-[10px]">
-              {lightweightPins ? "(Tap Card to Open)" : "(Click & Scroll)"}
+            <p className="mt-3 text-center font-mono text-[10px] tracking-[0.14em] text-[var(--ink-subtle)] uppercase md:mt-3 md:text-left">
+              {lightweightPins ? "(Tap Card to Dive Inside)" : "(Click & Scroll)"}
             </p>
           </motion.div>
         </div>
 
-        {/* Right Column — 3D Interactive Bubbling Photo + Solid Depth Shapes (Strictly Behind) */}
+        {/* Block 2 — Middle on Mobile, Right Column Full Span on Desktop: 3D Interactive Photo */}
         <motion.div
           style={
             isNormalScrollMode
@@ -463,14 +596,14 @@ export function Hero({
                 }
               : undefined
           }
-          className="relative order-1 lg:order-2 lg:col-span-6"
+          className="relative order-2 lg:col-start-7 lg:col-end-13 lg:row-start-1 lg:row-span-2 lg:self-center"
         >
           <div
             ref={photoContainerRef}
             onMouseMove={handlePhotoMove}
             onMouseEnter={() => setPhotoHovered(true)}
             onMouseLeave={handlePhotoLeave}
-            className="relative isolate mx-auto w-full max-w-[300px] px-2 py-1 sm:max-w-[460px] sm:px-4 sm:py-4 lg:max-w-[540px]"
+            className="relative isolate mx-auto w-full max-w-[330px] px-2 py-1 sm:max-w-[460px] sm:px-4 sm:py-4 lg:max-w-[540px]"
           >
             {/* Solid Offset Architectural Backdrop Shape (Strictly Behind at z-0) */}
             <motion.div
@@ -607,6 +740,50 @@ export function Hero({
           </div>
         </motion.div>
       )}
+      {/* Mobile Portal Dive-In Transition Overlay (GPU Transform + Opacity Only) */}
+      <AnimatePresence>
+        {enteringRoute && (
+          <motion.div
+            aria-hidden="true"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.24 }}
+            className="pointer-events-none fixed inset-0 z-[90] flex items-center justify-center overflow-hidden bg-[var(--canvas)]"
+          >
+            <motion.div
+              initial={{ scale: 0.22, rotate: enteringRoute === "about" ? -18 : 18, opacity: 0.4 }}
+              animate={{ scale: 1.9, rotate: 0, opacity: 1 }}
+              transition={{ duration: 0.44, ease: [0.16, 1, 0.3, 1] }}
+              className="flex h-64 w-64 items-center justify-center rounded-full border-2"
+              style={{
+                borderColor:
+                  enteringRoute === "about" ? "#06B6D4" : "#10B981",
+                background:
+                  enteringRoute === "about"
+                    ? "radial-gradient(circle, rgba(6,182,212,0.22) 0%, rgba(15,23,42,0.08) 55%, transparent 74%)"
+                    : "radial-gradient(circle, rgba(16,185,129,0.24) 0%, rgba(139,92,246,0.12) 55%, transparent 74%)",
+              }}
+            >
+              <div
+                className="h-32 w-32 rounded-full border border-dashed"
+                style={{
+                  borderColor:
+                    enteringRoute === "about" ? "#38BDF8" : "#8B5CF6",
+                }}
+              />
+            </motion.div>
+            <motion.span
+              initial={{ opacity: 0, scale: 0.85 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.28, delay: 0.06 }}
+              className="absolute font-mono text-xs font-semibold tracking-[0.22em] text-[var(--ink)] uppercase"
+            >
+              {enteringRoute === "about" ? "Entering About..." : "Entering Milestones..."}
+            </motion.span>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 }

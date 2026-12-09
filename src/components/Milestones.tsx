@@ -2203,6 +2203,7 @@ export function MobileMilestonesView({
   onBackHome: () => void;
   onOpenAbout: () => void;
 }) {
+  const prefersReduced = useReducedMotion();
   const [activeBond, setActiveBond] = useState<MilestoneCategoryId>("academic");
   const [activeDiscipline, setActiveDiscipline] = useState<
     "all" | ResearchDiscipline
@@ -2221,8 +2222,11 @@ export function MobileMilestonesView({
   };
 
   return (
-    <section
+    <motion.section
       id="milestones"
+      initial={prefersReduced ? false : { opacity: 0, scale: 0.93, y: 12 }}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
       className="mx-auto min-h-screen max-w-3xl px-4 pt-4 pb-24"
     >
       {/* Compact Sticky Mobile Navigation Pill */}
@@ -2293,7 +2297,7 @@ export function MobileMilestonesView({
       </div>
 
       <LightboxModal lightbox={lightbox} onClose={() => setLightbox(null)} />
-    </section>
+    </motion.section>
   );
 }
 

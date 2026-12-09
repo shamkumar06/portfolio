@@ -633,7 +633,16 @@ export function AboutTribute({
                       style={
                         prefersReduced ? {} : { opacity: attrOpacity, y: attrY }
                       }
-                      className="mt-6 text-sm leading-relaxed text-[var(--ink-muted)] sm:text-base"
+                      className="mt-4 font-mono text-sm font-semibold tracking-wider text-[var(--ink)] sm:text-base"
+                    >
+                      - Sham
+                    </motion.p>
+
+                    <motion.p
+                      style={
+                        prefersReduced ? {} : { opacity: attrOpacity, y: attrY }
+                      }
+                      className="mt-4 text-sm leading-relaxed text-[var(--ink-muted)] sm:text-base"
                     >
                       Guided by Dr. A.P.J. Abdul Kalam&apos;s enduring vision of
                       multidisciplinary science and engineering serving humanity.
@@ -798,9 +807,9 @@ export function MobileAboutView({
   return (
     <motion.section
       id="about"
-      initial={prefersReduced ? false : { opacity: 0, y: 14 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+      initial={prefersReduced ? false : { opacity: 0, scale: 0.93, y: 12 }}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
       className="mx-auto min-h-screen max-w-2xl px-4 pt-4 pb-24"
     >
       {/* Compact Sticky Mobile Top Bar */}
@@ -932,6 +941,10 @@ export function MobileAboutView({
           world&apos;s only hope. That 🔥 AURA 💙 of absolute mastery doesn&apos;t
           just build trust — it makes the impossible look like a warm-up.”
         </blockquote>
+
+        <p className="mt-3 font-mono text-xs font-semibold tracking-wider text-[var(--ink)]">
+          - Sham
+        </p>
 
         <p className="mt-3 text-xs leading-relaxed text-[var(--ink-muted)]">
           Guided by Dr. A.P.J. Abdul Kalam&apos;s enduring vision of
