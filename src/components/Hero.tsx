@@ -30,7 +30,7 @@ function Bubbling3DName({ prefersReduced }: { prefersReduced: boolean | null }) 
       transition={{ duration: 1.25, delay: 0.08, ease: EASE_CINEMATIC }}
       onMouseLeave={() => setHoveredIdx(null)}
       style={{ perspective: 900 }}
-      className="font-display inline-flex whitespace-nowrap text-[1.75rem] leading-[1.12] font-bold tracking-tight text-[var(--ink)] select-none sm:text-[2.65rem] lg:text-[2.8rem] xl:text-[3.3rem]"
+      className="font-display inline-flex whitespace-nowrap text-[1.9rem] leading-[1.12] font-bold tracking-tight text-[var(--ink)] select-none sm:text-[2.65rem] lg:text-[2.8rem] xl:text-[3.3rem]"
       aria-label="G. Sham Kumar"
     >
       {NAME_CHARS.map((char, idx) => {
@@ -111,11 +111,34 @@ function Bubbling3DName({ prefersReduced }: { prefersReduced: boolean | null }) 
   );
 }
 
-function PushpinNail() {
+function PushpinNail({
+  animatePin = false,
+  landed = true,
+  delay = 0.88,
+}: {
+  animatePin?: boolean;
+  landed?: boolean;
+  delay?: number;
+}) {
   return (
-    <div
+    <motion.div
       aria-hidden="true"
-      className="pointer-events-none absolute -top-2.5 left-1/2 z-30 -translate-x-1/2"
+      initial={
+        animatePin ? { y: -22, scale: 1.45, opacity: 0 } : false
+      }
+      animate={
+        animatePin
+          ? landed
+            ? { y: 0, scale: 1, opacity: 1 }
+            : { y: -22, scale: 1.45, opacity: 0 }
+          : undefined
+      }
+      transition={
+        animatePin
+          ? { type: "spring", stiffness: 420, damping: 18, delay }
+          : undefined
+      }
+      className="pointer-events-none absolute -top-2.5 left-1/2 z-30 h-4 w-4 -translate-x-1/2"
     >
       <div className="absolute top-2.5 left-1 h-3 w-3 rounded-full bg-black/35 blur-[2px]" />
       <div className="mx-auto h-1.5 w-1 rounded-b-full bg-gradient-to-b from-zinc-400 to-zinc-700" />
@@ -126,7 +149,7 @@ function PushpinNail() {
             "radial-gradient(circle at 32% 28%, #E4E4E7 0%, #71717A 45%, #27272A 100%)",
         }}
       />
-    </div>
+    </motion.div>
   );
 }
 
@@ -152,6 +175,8 @@ export function Hero({
   const [enteringRoute, setEnteringRoute] = useState<
     "about" | "milestones" | null
   >(null);
+  const [aboutPinned, setAboutPinned] = useState(false);
+  const [milestonesPinned, setMilestonesPinned] = useState(false);
   const skipIntro =
     Boolean(prefersReduced) || previewOnly || suppressIntro || lightweightPins;
 
@@ -324,7 +349,7 @@ export function Hero({
             initial={skipIntro ? false : { opacity: 0, y: 22 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 1.15, delay: 0.42, ease: EASE_CINEMATIC }}
-            className="max-w-lg text-[13.5px] leading-snug text-[var(--ink-muted)] sm:mt-6 sm:text-lg sm:leading-relaxed"
+            className="max-w-lg text-[16px] leading-[1.58] text-[var(--ink-muted)] sm:mt-6 sm:text-lg sm:leading-relaxed"
           >
             Biotechnology undergraduate advancing into Computational
             Biology—uniting wet-lab rigor, bio-instrumentation, and
@@ -336,7 +361,7 @@ export function Hero({
             initial={skipIntro ? false : { opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 1.05, delay: 0.54, ease: EASE_CINEMATIC }}
-            className="mt-2 max-w-lg text-[11.5px] leading-snug text-[var(--ink-subtle)] sm:mt-3 sm:text-sm"
+            className="mt-2.5 max-w-lg text-[13.5px] leading-relaxed text-[var(--ink-subtle)] sm:mt-3 sm:text-sm"
           >
             Step inside to explore my academic journey, interdisciplinary
             research, wet-lab training, and builds—from cells to code.
@@ -347,71 +372,99 @@ export function Hero({
             initial={skipIntro ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.9, delay: 0.45, ease: EASE_CINEMATIC }}
-            className="mt-6 md:mt-9"
+            className="mt-7 md:mt-9"
           >
-            <div className="flex flex-col items-center gap-7 md:flex-row md:flex-nowrap md:items-center md:gap-5">
-              {/* Pin #1: ABOUT */}
-              <motion.div
-                initial={
-                  lightweightPins && !prefersReduced
-                    ? { opacity: 0, x: -30, y: -44, rotate: -14, scale: 0.84 }
-                    : false
-                }
-                animate={
-                  lightweightPins && !prefersReduced
-                    ? enteringRoute === "about"
-                      ? { opacity: 1, x: 0, y: -8, rotate: 0, scale: 1.09 }
-                      : {
-                          opacity: 1,
-                          x: 0,
-                          y: [0, -3.5, 0],
-                          rotate: [-2.2, 0.8, -2.2],
-                          scale: 1,
-                        }
-                    : undefined
-                }
-                transition={
-                  enteringRoute === "about"
-                    ? { duration: 0.32, ease: EASE_CINEMATIC }
-                    : lightweightPins && !prefersReduced
-                      ? {
-                          opacity: { duration: 0.55, delay: 0.08 },
-                          x: { duration: 0.95, delay: 0.08, ease: [0.22, 1, 0.36, 1] },
-                          scale: { duration: 0.95, delay: 0.08, ease: [0.22, 1, 0.36, 1] },
-                          y: {
-                            duration: 5.4,
-                            delay: 1.0,
-                            repeat: Infinity,
-                            ease: "easeInOut",
-                          },
-                          rotate: {
-                            duration: 5.4,
-                            delay: 0.08,
-                            repeat: Infinity,
-                            ease: "easeInOut",
-                          },
-                        }
-                      : undefined
-                }
-                style={
-                  lightweightPins ? { transformOrigin: "50% 6%" } : undefined
-                }
+            <div className="flex flex-col items-center gap-8 md:flex-row md:flex-nowrap md:items-center md:gap-5">
+              {/* Pin #1: ABOUT — Rolls/Flutters Through Air & Lands Pinned onto Board (Mobile) */}
+              <div
+                style={lightweightPins ? { perspective: 950 } : undefined}
                 className="w-full max-w-[300px] md:w-auto md:max-w-none"
               >
-                <button
-                  type="button"
-                  onClick={() => handlePortalTap("about")}
-                  style={
-                    lightweightPins
-                      ? undefined
-                      : {
-                          transform: "rotate(-3.5deg)",
-                          transformOrigin: "50% 43%",
+                <motion.div
+                  initial={
+                    lightweightPins && !prefersReduced
+                      ? {
+                          opacity: 0,
+                          x: -46,
+                          y: -86,
+                          scale: 0.72,
+                          rotate: -38,
+                          rotateX: 48,
+                          rotateY: -30,
                         }
+                      : false
                   }
-                  className="group relative block w-full shrink-0 cursor-pointer text-left focus:outline-none active:scale-[0.98] md:inline-block md:w-auto"
+                  whileInView={
+                    lightweightPins && !prefersReduced
+                      ? {
+                          opacity: [0, 1, 1, 1],
+                          x: [-46, 14, -4, 0],
+                          y: [-86, -24, 5, 0],
+                          scale: [0.72, 0.94, 1.03, 1],
+                          rotate: [-38, 12, -5, -2.2],
+                          rotateX: [48, -14, 5, 0],
+                          rotateY: [-30, 14, -4, 0],
+                        }
+                      : undefined
+                  }
+                  viewport={{ once: true, amount: 0.15 }}
+                  onViewportEnter={() => setAboutPinned(true)}
+                  transition={
+                    lightweightPins && !prefersReduced
+                      ? {
+                          duration: 0.95,
+                          delay: 0.05,
+                          times: [0, 0.45, 0.78, 1],
+                          ease: [0.22, 1, 0.36, 1],
+                        }
+                      : undefined
+                  }
+                  style={
+                    lightweightPins ? { transformOrigin: "50% 6%" } : undefined
+                  }
                 >
-                  <PushpinNail />
+                  <motion.div
+                    animate={
+                      lightweightPins && !prefersReduced
+                        ? enteringRoute === "about"
+                          ? { y: -8, rotate: 0, scale: 1.09 }
+                          : { y: [0, -3, 0], rotate: [-0.8, 1.4, -0.8], scale: 1 }
+                        : undefined
+                    }
+                    transition={
+                      enteringRoute === "about"
+                        ? { duration: 0.32, ease: EASE_CINEMATIC }
+                        : lightweightPins && !prefersReduced
+                          ? {
+                              duration: 5.2,
+                              delay: 1.25,
+                              repeat: Infinity,
+                              ease: "easeInOut",
+                            }
+                          : undefined
+                    }
+                    style={
+                      lightweightPins ? { transformOrigin: "50% 6%" } : undefined
+                    }
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handlePortalTap("about")}
+                      style={
+                        lightweightPins
+                          ? undefined
+                          : {
+                              transform: "rotate(-3.5deg)",
+                              transformOrigin: "50% 43%",
+                            }
+                      }
+                      className="group relative block w-full shrink-0 cursor-pointer text-left focus:outline-none active:scale-[0.98] md:inline-block md:w-auto"
+                    >
+                      <PushpinNail
+                        animatePin={Boolean(lightweightPins && !prefersReduced)}
+                        landed={aboutPinned}
+                        delay={0.55}
+                      />
                   <div
                     className={`rounded-2xl bg-[#FAF8F4] p-2 pb-2.5 transition-all duration-300 md:rounded-xl md:p-1.5 md:pb-2 dark:bg-[#191B21] ${
                       selectedRoute === "about" || enteringRoute === "about"
@@ -461,70 +514,100 @@ export function Hero({
                     </div>
                   </div>
                 </button>
-              </motion.div>
+                  </motion.div>
+                </motion.div>
+              </div>
 
-              {/* Pin #2: MILESTONES */}
-              <motion.div
-                initial={
-                  lightweightPins && !prefersReduced
-                    ? { opacity: 0, x: 30, y: -48, rotate: 14, scale: 0.84 }
-                    : false
-                }
-                animate={
-                  lightweightPins && !prefersReduced
-                    ? enteringRoute === "milestones"
-                      ? { opacity: 1, x: 0, y: -8, rotate: 0, scale: 1.09 }
-                      : {
-                          opacity: 1,
-                          x: 0,
-                          y: [0, -3.5, 0],
-                          rotate: [2.2, -0.8, 2.2],
-                          scale: 1,
-                        }
-                    : undefined
-                }
-                transition={
-                  enteringRoute === "milestones"
-                    ? { duration: 0.32, ease: EASE_CINEMATIC }
-                    : lightweightPins && !prefersReduced
-                      ? {
-                          opacity: { duration: 0.55, delay: 0.24 },
-                          x: { duration: 0.95, delay: 0.24, ease: [0.22, 1, 0.36, 1] },
-                          scale: { duration: 0.95, delay: 0.24, ease: [0.22, 1, 0.36, 1] },
-                          y: {
-                            duration: 6.1,
-                            delay: 1.2,
-                            repeat: Infinity,
-                            ease: "easeInOut",
-                          },
-                          rotate: {
-                            duration: 6.1,
-                            delay: 0.24,
-                            repeat: Infinity,
-                            ease: "easeInOut",
-                          },
-                        }
-                      : undefined
-                }
-                style={
-                  lightweightPins ? { transformOrigin: "50% 6%" } : undefined
-                }
+              {/* Pin #2: MILESTONES — Rolls/Flutters Through Air & Lands Pinned onto Board (Mobile) */}
+              <div
+                style={lightweightPins ? { perspective: 950 } : undefined}
                 className="w-full max-w-[300px] md:w-auto md:max-w-none"
               >
-                <button
-                  type="button"
-                  onClick={() => handlePortalTap("milestones")}
-                  style={
-                    lightweightPins
-                      ? undefined
-                      : {
-                          transform: "rotate(3.2deg)",
-                          transformOrigin: "50% 43%",
+                <motion.div
+                  initial={
+                    lightweightPins && !prefersReduced
+                      ? {
+                          opacity: 0,
+                          x: 46,
+                          y: -86,
+                          scale: 0.72,
+                          rotate: 38,
+                          rotateX: 48,
+                          rotateY: 30,
                         }
+                      : false
                   }
-                  className="group relative block w-full shrink-0 cursor-pointer text-left focus:outline-none active:scale-[0.98] md:inline-block md:w-auto"
+                  whileInView={
+                    lightweightPins && !prefersReduced
+                      ? {
+                          opacity: [0, 1, 1, 1],
+                          x: [46, -14, 4, 0],
+                          y: [-86, -24, 5, 0],
+                          scale: [0.72, 0.94, 1.03, 1],
+                          rotate: [38, -12, 5, 2.2],
+                          rotateX: [48, -14, 5, 0],
+                          rotateY: [30, -14, 4, 0],
+                        }
+                      : undefined
+                  }
+                  viewport={{ once: true, amount: 0.15 }}
+                  onViewportEnter={() => setMilestonesPinned(true)}
+                  transition={
+                    lightweightPins && !prefersReduced
+                      ? {
+                          duration: 0.95,
+                          delay: 0.18,
+                          times: [0, 0.45, 0.78, 1],
+                          ease: [0.22, 1, 0.36, 1],
+                        }
+                      : undefined
+                  }
+                  style={
+                    lightweightPins ? { transformOrigin: "50% 6%" } : undefined
+                  }
                 >
-                  <PushpinNail />
+                  <motion.div
+                    animate={
+                      lightweightPins && !prefersReduced
+                        ? enteringRoute === "milestones"
+                          ? { y: -8, rotate: 0, scale: 1.09 }
+                          : { y: [0, -3, 0], rotate: [0.8, -1.4, 0.8], scale: 1 }
+                        : undefined
+                    }
+                    transition={
+                      enteringRoute === "milestones"
+                        ? { duration: 0.32, ease: EASE_CINEMATIC }
+                        : lightweightPins && !prefersReduced
+                          ? {
+                              duration: 5.9,
+                              delay: 1.4,
+                              repeat: Infinity,
+                              ease: "easeInOut",
+                            }
+                          : undefined
+                    }
+                    style={
+                      lightweightPins ? { transformOrigin: "50% 6%" } : undefined
+                    }
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handlePortalTap("milestones")}
+                      style={
+                        lightweightPins
+                          ? undefined
+                          : {
+                              transform: "rotate(3.2deg)",
+                              transformOrigin: "50% 43%",
+                            }
+                      }
+                      className="group relative block w-full shrink-0 cursor-pointer text-left focus:outline-none active:scale-[0.98] md:inline-block md:w-auto"
+                    >
+                      <PushpinNail
+                        animatePin={Boolean(lightweightPins && !prefersReduced)}
+                        landed={milestonesPinned}
+                        delay={0.7}
+                      />
                   <div
                     className={`rounded-2xl bg-[#FAF8F4] p-2 pb-2.5 transition-all duration-300 md:rounded-xl md:p-1.5 md:pb-2 dark:bg-[#191B21] ${
                       selectedRoute === "milestones" ||
@@ -576,7 +659,9 @@ export function Hero({
                     </div>
                   </div>
                 </button>
-              </motion.div>
+                  </motion.div>
+                </motion.div>
+              </div>
             </div>
 
             <p className="mt-3 text-center font-mono text-[10px] tracking-[0.14em] text-[var(--ink-subtle)] uppercase md:mt-3 md:text-left">
