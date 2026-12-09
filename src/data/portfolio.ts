@@ -440,66 +440,118 @@ export const HACKATHONS_ACHIEVEMENTS: AchievementItem[] = [
   },
 ];
 
-export const TOOLBOX_GROUPS = [
+export interface SkillGroup {
+  title: string;
+  accent: string;
+  items: string[];
+}
+
+export interface SkillDomainSection {
+  id: "biotech" | "computational";
+  badge: string;
+  title: string;
+  subtitle: string;
+  accent: string;
+  groups: SkillGroup[];
+}
+
+export const SKILL_DOMAINS: SkillDomainSection[] = [
   {
-    title: "Languages",
-    accent: "#06B6D4",
-    items: ["Python", "R / RStudio", "SQL", "HTML5"],
-  },
-  {
-    title: "Agentic AI & Automation Frameworks",
-    accent: "#8B5CF6",
-    items: [
-      "LangChain",
-      "LangGraph",
-      "LangSmith",
-      "n8n",
-      "RAG Pipelines",
-    ],
-  },
-  {
-    title: "Databases, Cloud & Notebooks",
-    accent: "#3B82F6",
-    items: [
-      "Supabase Vector DB",
-      "Firebase",
-      "AWS",
-      "Jupyter",
-      "Anaconda",
-      "Kaggle",
-    ],
-  },
-  {
-    title: "Biostatistics & Clinical Governance",
-    accent: "#EC4899",
-    items: [
-      "ML Models",
-      "EDA & ROC Analysis",
-      "Confusion Matrix",
-      "GRADE Framework",
-      "FDA / EU IVDR / CDSCO",
-    ],
-  },
-  {
-    title: "Microcontrollers",
-    accent: "#F59E0B",
-    items: ["ESP32", "Arduino", "Raspberry Pi"],
-  },
-  {
-    title: "Wet-Lab & Quality Systems",
+    id: "biotech",
+    badge: "01 · Domain Track",
+    title: "Biotech & Bio-Systems Skills",
+    subtitle:
+      "Aseptic wet-lab workflows, analytical assays, bioprocess instrumentation & regulatory compliance.",
     accent: "#10B981",
-    items: [
-      "LAF Aseptic Culturing",
-      "Media Formulation",
-      "Animal Cell Culture",
-      "Bioreactor Telemetry",
-      "SDS-PAGE",
-      "Spectrophotometry",
-      "BMR / SOP",
-      "QA / QC",
+    groups: [
+      {
+        title: "Wet-Lab & Molecular Assays",
+        accent: "#10B981",
+        items: [
+          "LAF Aseptic Culturing",
+          "Animal Cell Culture",
+          "PCR & Gel Electrophoresis",
+          "SDS-PAGE",
+          "UV-Vis Spectrophotometry",
+          "Media Formulation",
+        ],
+      },
+      {
+        title: "Bioprocess & Bio-Instrumentation",
+        accent: "#F59E0B",
+        items: [
+          "Bioreactor Telemetry",
+          "Downstream Processing",
+          "ESP32",
+          "Arduino",
+          "Raspberry Pi",
+          "3D CAD & ANSYS",
+        ],
+      },
+      {
+        title: "Clinical Governance & QA/QC",
+        accent: "#EC4899",
+        items: [
+          "FDA / EU IVDR / CDSCO",
+          "GRADE Framework",
+          "BMR / SOP",
+          "QA / QC",
+        ],
+      },
+    ],
+  },
+  {
+    id: "computational",
+    badge: "02 · Domain Track",
+    title: "Computational & AI Skills",
+    subtitle:
+      "Multi-agent orchestration, RAG architectures, statistical modeling, vector databases & cloud pipelines.",
+    accent: "#06B6D4",
+    groups: [
+      {
+        title: "Computational Languages",
+        accent: "#06B6D4",
+        items: ["Python", "R / RStudio", "SQL", "HTML5"],
+      },
+      {
+        title: "Agentic AI & RAG Orchestration",
+        accent: "#8B5CF6",
+        items: [
+          "LangChain",
+          "LangGraph",
+          "LangSmith",
+          "n8n",
+          "RAG Pipelines",
+          "Human-in-the-Loop (HITL)",
+        ],
+      },
+      {
+        title: "Biostatistics & Predictive ML",
+        accent: "#EC4899",
+        items: [
+          "ML Models",
+          "EDA & ROC Analysis",
+          "Confusion Matrix",
+          "Biostatistics",
+        ],
+      },
+      {
+        title: "Vector Cloud & Data Science",
+        accent: "#3B82F6",
+        items: [
+          "Supabase Vector DB",
+          "Firebase",
+          "AWS",
+          "Jupyter",
+          "Anaconda",
+          "Kaggle",
+        ],
+      },
     ],
   },
 ];
+
+export const TOOLBOX_GROUPS = SKILL_DOMAINS.flatMap((d) => d.groups);
 
 export const CONTACT_MODES = [
   {

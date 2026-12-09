@@ -18,7 +18,7 @@ import {
  * language, framework, and wet-lab instrument in Sham's portfolio.
  */
 export function SkillLogo({ name }: { name: string }) {
-  const cls = "h-10 w-10 sm:h-11 sm:w-11 shrink-0";
+  const cls = "h-7 w-7 sm:h-10 sm:w-10 lg:h-11 lg:w-11 shrink-0";
 
   switch (name) {
     case "Python":
@@ -387,7 +387,60 @@ export function SkillLogo({ name }: { name: string }) {
 
     case "SDS-PAGE":
     case "Spectrophotometry":
+    case "UV-Vis Spectrophotometry":
       return <TestTube2 className={`${cls} text-emerald-500`} />;
+
+    case "PCR & Gel Electrophoresis":
+      return (
+        <svg viewBox="0 0 24 24" className={cls} aria-hidden="true">
+          <rect
+            x="4"
+            y="3"
+            width="16"
+            height="18"
+            rx="2.5"
+            fill="none"
+            stroke="#10B981"
+            strokeWidth="1.7"
+          />
+          <path
+            stroke="#10B981"
+            strokeWidth="2"
+            strokeLinecap="round"
+            d="M7.5 7.5h3M13.5 7.5h3M7.5 11.5h3M13.5 13.5h3M7.5 16h3M13.5 17h3"
+          />
+        </svg>
+      );
+
+    case "Downstream Processing":
+      return (
+        <svg viewBox="0 0 24 24" className={cls} aria-hidden="true">
+          <path
+            fill="none"
+            stroke="#F59E0B"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M8 3h8v12l-4 5.5L8 15V3Zm0 4.5h8M8 11.5h8"
+          />
+          <circle cx="12" cy="21" r="1.1" fill="#F59E0B" />
+        </svg>
+      );
+
+    case "Biostatistics":
+      return (
+        <svg viewBox="0 0 24 24" className={cls} aria-hidden="true">
+          <path
+            fill="none"
+            stroke="#EC4899"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+            d="M3 18.5c3.2 0 4.8-12 9-12s5.8 12 9 12"
+          />
+          <line x1="3" y1="18.5" x2="21" y2="18.5" stroke="#EC4899" strokeOpacity="0.45" strokeWidth="1.4" />
+          <line x1="12" y1="6.5" x2="12" y2="18.5" stroke="#EC4899" strokeDasharray="2 2" strokeWidth="1.2" />
+        </svg>
+      );
 
     case "BMR / SOP":
       return <ClipboardCheck className={`${cls} text-emerald-500`} />;

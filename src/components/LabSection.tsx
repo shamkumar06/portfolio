@@ -11,7 +11,7 @@ import {
   useSpring,
   useTransform,
 } from "framer-motion";
-import { TOOLBOX_GROUPS } from "@/data/portfolio";
+import { SKILL_DOMAINS, type SkillGroup } from "@/data/portfolio";
 import { SkillLogo } from "@/components/SkillLogos";
 
 interface BentoLayoutConfig {
@@ -21,48 +21,41 @@ interface BentoLayoutConfig {
 }
 
 const BENTO_LAYOUTS: Record<string, BentoLayoutConfig> = {
-  // Row 1 (12 cols, 2 rows each): 5 cols (2x2) + 7 cols (3 + 2 in 6-subgrid)
-  Languages: {
-    cardSpan: "lg:col-span-5",
-    innerGrid: "grid-cols-2",
+  // Track 01 · Biotech & Bio-Systems (Row 1: 6+6, Row 2: 12)
+  "Wet-Lab & Molecular Assays": {
+    cardSpan: "lg:col-span-6",
+    innerGrid: "grid-cols-3",
     tileSpan: () => "",
   },
-  "Agentic AI & Automation Frameworks": {
-    cardSpan: "lg:col-span-7",
-    innerGrid: "grid-cols-2 sm:grid-cols-6",
-    tileSpan: (idx) =>
-      idx < 3
-        ? "sm:col-span-2"
-        : idx === 3
-          ? "sm:col-span-3"
-          : "col-span-2 sm:col-span-3",
-  },
-  // Row 2 (12 cols, 2 rows each): 7 cols (3x2) + 5 cols (3 + 2 in 6-subgrid)
-  "Databases, Cloud & Notebooks": {
-    cardSpan: "lg:col-span-7",
-    innerGrid: "grid-cols-2 sm:grid-cols-3",
+  "Bioprocess & Bio-Instrumentation": {
+    cardSpan: "lg:col-span-6",
+    innerGrid: "grid-cols-3",
     tileSpan: () => "",
   },
-  "Biostatistics & Clinical Governance": {
-    cardSpan: "lg:col-span-5",
-    innerGrid: "grid-cols-2 sm:grid-cols-6",
-    tileSpan: (idx) =>
-      idx < 3
-        ? "sm:col-span-2"
-        : idx === 3
-          ? "sm:col-span-3"
-          : "col-span-2 sm:col-span-3",
+  "Clinical Governance & QA/QC": {
+    cardSpan: "lg:col-span-12",
+    innerGrid: "grid-cols-2 sm:grid-cols-4",
+    tileSpan: () => "",
   },
-  // Row 3 (12 cols, 2 rows each): 4 cols (2 + 1) + 8 cols (4x2)
-  Microcontrollers: {
+  // Track 02 · Computational & AI Skills (Row 1: 4+8, Row 2: 4+8)
+  "Computational Languages": {
     cardSpan: "lg:col-span-4",
     innerGrid: "grid-cols-2",
-    tileSpan: (idx, total) =>
-      total % 2 === 1 && idx === total - 1 ? "col-span-2" : "",
+    tileSpan: () => "",
   },
-  "Wet-Lab & Quality Systems": {
+  "Agentic AI & RAG Orchestration": {
     cardSpan: "lg:col-span-8",
-    innerGrid: "grid-cols-2 sm:grid-cols-4",
+    innerGrid: "grid-cols-3",
+    tileSpan: () => "",
+  },
+  "Biostatistics & Predictive ML": {
+    cardSpan: "lg:col-span-4",
+    innerGrid: "grid-cols-2",
+    tileSpan: () => "",
+  },
+  "Vector Cloud & Data Science": {
+    cardSpan: "lg:col-span-8",
+    innerGrid: "grid-cols-3",
     tileSpan: () => "",
   },
 };
@@ -73,7 +66,7 @@ function SkillBentoCard({
   layout,
   prefersReduced,
 }: {
-  group: (typeof TOOLBOX_GROUPS)[number];
+  group: SkillGroup;
   idx: number;
   layout: BentoLayoutConfig;
   prefersReduced: boolean | null;
@@ -110,7 +103,7 @@ function SkillBentoCard({
         delay: (idx % 2) * 0.08 + Math.floor(idx / 2) * 0.05,
         ease: [0.16, 1, 0.3, 1],
       }}
-      className={`editorial-card group/card relative flex flex-col overflow-hidden rounded-[26px] p-5 sm:p-6 ${layout.cardSpan}`}
+      className={`editorial-card group/card relative flex flex-col overflow-hidden rounded-2xl p-3 sm:rounded-[26px] sm:p-6 ${layout.cardSpan}`}
     >
       {/* Cursor-following accent spotlight */}
       {!prefersReduced && (
@@ -148,24 +141,24 @@ function SkillBentoCard({
               boxShadow: `0 0 12px ${group.accent}88`,
             }}
           />
-          <h3 className="font-display text-sm font-bold tracking-wide text-[var(--ink)] uppercase sm:text-[15px]">
+          <h3 className="font-display text-xs font-bold tracking-wide text-[var(--ink)] uppercase sm:text-[15px]">
             {group.title}
           </h3>
         </div>
-        <span className="rounded-full border border-[var(--hairline)] bg-[var(--surface-subtle)] px-2.5 py-0.5 font-mono text-[10px] tracking-[0.12em] text-[var(--ink-subtle)]">
+        <span className="rounded-full border border-[var(--hairline)] bg-[var(--surface-subtle)] px-2 py-0.5 font-mono text-[9px] tracking-[0.12em] text-[var(--ink-subtle)] sm:px-2.5 sm:text-[10px]">
           0{idx + 1}
         </span>
       </div>
 
       <div
-        className={`relative z-10 mt-4 grid flex-1 auto-rows-fr gap-2.5 ${layout.innerGrid}`}
+        className={`relative z-10 mt-2.5 grid flex-1 auto-rows-fr gap-1.5 sm:mt-4 sm:gap-2.5 ${layout.innerGrid}`}
       >
         {group.items.map((tool, itemIdx) => (
           <motion.div
             key={tool}
             whileHover={prefersReduced ? {} : { y: -3, scale: 1.02 }}
             transition={{ type: "spring", stiffness: 360, damping: 20 }}
-            className={`group/tile flex flex-col items-center justify-center gap-2.5 rounded-2xl border border-[var(--hairline)] bg-[var(--surface-subtle)]/75 px-3 py-4 text-center shadow-[0_1px_0_rgba(255,255,255,0.04)_inset] transition-colors duration-200 hover:border-[var(--hairline-strong)] hover:bg-[var(--surface)] hover:shadow-md ${layout.tileSpan(
+            className={`group/tile flex flex-col items-center justify-center gap-1.5 rounded-xl border border-[var(--hairline)] bg-[var(--surface-subtle)]/75 px-1.5 py-2.5 text-center shadow-[0_1px_0_rgba(255,255,255,0.04)_inset] transition-colors duration-200 hover:border-[var(--hairline-strong)] hover:bg-[var(--surface)] hover:shadow-md sm:gap-2.5 sm:rounded-2xl sm:px-3 sm:py-4 ${layout.tileSpan(
               itemIdx,
               group.items.length
             )}`}
@@ -173,7 +166,7 @@ function SkillBentoCard({
             <div className="transition-transform duration-200 group-hover/tile:scale-110">
               <SkillLogo name={tool} />
             </div>
-            <span className="text-[11px] leading-tight font-semibold tracking-tight text-[var(--ink)] sm:text-xs">
+            <span className="text-[10px] leading-[1.18] font-semibold tracking-tight text-[var(--ink)] sm:text-xs">
               {tool}
             </span>
           </motion.div>
@@ -188,6 +181,9 @@ export function LabSection() {
   const prefersReduced = useReducedMotion();
   const { resolvedTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
+  const [mobileDomainFilter, setMobileDomainFilter] = useState<
+    "all" | "biotech" | "computational"
+  >("all");
 
   useEffect(() => {
     setMounted(true);
@@ -243,7 +239,7 @@ export function LabSection() {
     <motion.section
       ref={sectionRef}
       id="lab"
-      className="relative overflow-x-clip bg-[var(--canvas)] pt-14 pb-20 sm:pt-20 sm:pb-24"
+      className="relative overflow-x-clip bg-[var(--canvas)] pt-9 pb-12 sm:pt-20 sm:pb-24"
     >
       {/* Compositor-Only Tinted Backdrop Crossfade (Zero CSS Paint on Scroll) */}
       {!prefersReduced && (
@@ -482,34 +478,92 @@ export function LabSection() {
           )}
         </div>
 
-        {/* Scroll-Scaled 3D Bento Grid Showcase */}
-        <div style={{ perspective: 1200 }}>
-          <motion.div
-            style={
-              prefersReduced
-                ? {}
-                : { y: gridY, scale: gridScale }
-            }
-            className="mt-10 grid grid-cols-1 gap-4 lg:grid-cols-12"
-          >
-            {TOOLBOX_GROUPS.map((group, idx) => {
-              const layout = BENTO_LAYOUTS[group.title] ?? {
-                cardSpan: "lg:col-span-6",
-                innerGrid: "grid-cols-2",
-                tileSpan: () => "",
-              };
+        {/* Mobile Quick Track Filter (All / Biotech / Computational) */}
+        <div className="mt-5 flex items-center gap-1.5 md:hidden">
+          {(
+            [
+              { id: "all", label: "All Skills" },
+              { id: "biotech", label: "Biotech" },
+              { id: "computational", label: "Computational" },
+            ] as const
+          ).map((tab) => {
+            const active = mobileDomainFilter === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setMobileDomainFilter(tab.id)}
+                className={`cursor-pointer rounded-full border px-3 py-1 font-mono text-[10px] font-semibold tracking-wider uppercase transition-colors ${
+                  active
+                    ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--canvas)]"
+                    : "border-[var(--hairline-strong)] bg-[var(--surface)] text-[var(--ink-muted)]"
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
 
-              return (
-                <SkillBentoCard
-                  key={group.title}
-                  group={group}
-                  idx={idx}
-                  layout={layout}
-                  prefersReduced={prefersReduced}
-                />
-              );
-            })}
-          </motion.div>
+        {/* Dual-Domain Scroll-Scaled Bento Grid Showcase (Biotech & Computational Tracks) */}
+        <div style={{ perspective: 1200 }} className="mt-6 space-y-8 sm:mt-10 sm:space-y-14">
+          {SKILL_DOMAINS.filter(
+            (domain) =>
+              mobileDomainFilter === "all" || domain.id === mobileDomainFilter
+          ).map((domain, domainIdx) => (
+            <div key={domain.id} className="space-y-3 sm:space-y-5">
+              {/* Domain Track Header */}
+              <div className="flex flex-col gap-1 border-b border-[var(--hairline)] pb-2.5 sm:flex-row sm:items-end sm:justify-between sm:pb-3.5">
+                <div className="flex items-center gap-2.5">
+                  <span
+                    className="h-2.5 w-2.5 shrink-0 rounded-full"
+                    style={{
+                      backgroundColor: domain.accent,
+                      boxShadow: `0 0 12px ${domain.accent}99`,
+                    }}
+                  />
+                  <div>
+                    <span className="block font-mono text-[9.5px] tracking-[0.16em] text-[var(--ink-subtle)] uppercase sm:text-[10.5px]">
+                      {domain.badge}
+                    </span>
+                    <h3 className="font-display text-lg font-bold tracking-tight text-[var(--ink)] sm:text-2xl">
+                      {domain.title}
+                    </h3>
+                  </div>
+                </div>
+                <p className="max-w-md text-[11px] leading-snug text-[var(--ink-muted)] sm:text-right sm:text-xs">
+                  {domain.subtitle}
+                </p>
+              </div>
+
+              <motion.div
+                style={
+                  prefersReduced || domainIdx > 0
+                    ? {}
+                    : { y: gridY, scale: gridScale }
+                }
+                className="grid grid-cols-1 gap-2.5 sm:gap-4 lg:grid-cols-12"
+              >
+                {domain.groups.map((group, idx) => {
+                  const layout = BENTO_LAYOUTS[group.title] ?? {
+                    cardSpan: "lg:col-span-6",
+                    innerGrid: "grid-cols-3 sm:grid-cols-2",
+                    tileSpan: () => "",
+                  };
+
+                  return (
+                    <SkillBentoCard
+                      key={group.title}
+                      group={group}
+                      idx={idx}
+                      layout={layout}
+                      prefersReduced={prefersReduced}
+                    />
+                  );
+                })}
+              </motion.div>
+            </div>
+          ))}
         </div>
       </div>
     </motion.section>
