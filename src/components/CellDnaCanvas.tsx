@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import type { MotionValue } from "framer-motion";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { MilestoneCategoryId } from "@/data/portfolio";
 
@@ -218,18 +219,20 @@ export function CellDnaCanvas({
     const container = mountRef.current;
     if (!container) return;
 
+    const isCompactViewport = window.innerWidth < 768;
+    const rawDpr = window.devicePixelRatio || 1;
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
         alpha: true,
-        antialias: true,
+        antialias: !(isCompactViewport && rawDpr >= 2),
         powerPreference: "high-performance",
       });
     } catch {
       return;
     }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(rawDpr, isCompactViewport ? 1.35 : 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = isDark ? 1.18 : 1.08;
@@ -386,7 +389,10 @@ export function CellDnaCanvas({
     let disposed = false;
     let glbWrapper: THREE.Group | null = null;
 
+    const dracoLoader = new DRACOLoader();
+    dracoLoader.setDecoderPath("/draco/gltf/");
     const loader = new GLTFLoader();
+    loader.setDRACOLoader(dracoLoader);
     loader.load(
       "/models/mdnmt1-dna.glb",
       (gltf) => {
@@ -554,6 +560,7 @@ export function CellDnaCanvas({
       if (glbWrapper) {
         glbWrapper.clear();
       }
+      dracoLoader.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);

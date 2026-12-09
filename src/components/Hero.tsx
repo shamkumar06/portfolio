@@ -136,16 +136,19 @@ export function Hero({
   onSelectRoute,
   previewOnly = false,
   suppressIntro = false,
+  lightweightPins = false,
 }: {
   selectedRoute?: HeroPortalRoute;
   onSelectRoute?: (route: HeroPortalRoute) => void;
   previewOnly?: boolean;
   suppressIntro?: boolean;
+  lightweightPins?: boolean;
 }) {
   const sectionRef = useRef<HTMLElement>(null);
   const photoContainerRef = useRef<HTMLDivElement>(null);
   const prefersReduced = useReducedMotion();
-  const skipIntro = Boolean(prefersReduced) || previewOnly || suppressIntro;
+  const skipIntro =
+    Boolean(prefersReduced) || previewOnly || suppressIntro || lightweightPins;
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
@@ -340,14 +343,43 @@ export function Hero({
                   }`}
                 >
                   <div
-                    id={previewOnly ? undefined : "hero-pinned-lab"}
+                    id={previewOnly || lightweightPins ? undefined : "hero-pinned-lab"}
                     data-pin="lab"
                     className="relative aspect-video w-[calc(40vw-12px)] max-w-[148px] overflow-hidden rounded-lg bg-[#ECE9E2] sm:w-[192px] sm:max-w-none dark:bg-[#0B0C10]"
-                  />
+                  >
+                    {lightweightPins && !previewOnly && (
+                      <div
+                        aria-hidden="true"
+                        className="relative flex h-full w-full items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_50%_50%,rgba(56,189,248,0.16)_0%,rgba(255,255,255,0.05)_42%,transparent_76%)] select-none"
+                      >
+                        <div className="grid grid-cols-2 items-center gap-x-10 gap-y-0.5 -rotate-[12deg] font-display text-[9px] font-bold tracking-tight text-[#141519]/85 uppercase dark:text-[#F4F4F5]/90">
+                          <span className="text-right">FROM</span>
+                          <span className="text-left">CELLS</span>
+                          <span className="text-right">TO</span>
+                          <span className="text-left">CODE</span>
+                        </div>
+                        <svg
+                          viewBox="0 0 64 64"
+                          className="absolute h-12 w-12 drop-shadow-[0_4px_10px_rgba(0,0,0,0.45)]"
+                          fill="none"
+                        >
+                          <rect x="20" y="38" width="24" height="16" rx="6" fill="#27272A" />
+                          <rect x="24" y="14" width="16" height="22" rx="7" fill="#3F3F46" />
+                          <circle cx="32" cy="29" r="10.5" fill="#111318" stroke="#E4E4E7" strokeOpacity="0.4" strokeWidth="1.6" />
+                          <circle cx="32" cy="29" r="7" fill="#090A0D" stroke="#DC2626" strokeOpacity="0.7" strokeWidth="1" />
+                          <circle cx="32" cy="29" r="4" fill="#06B6D4" fillOpacity="0.22" />
+                        </svg>
+                      </div>
+                    )}
+                  </div>
                   <div className="mt-1.5 flex items-center justify-between gap-1 px-1 font-mono text-[7.5px] tracking-[0.1em] whitespace-nowrap uppercase sm:text-[8.5px] sm:tracking-[0.12em]">
                     <span className="font-bold text-[var(--ink)]">ABOUT</span>
                     <span className="text-[var(--ink-subtle)]">
-                      {selectedRoute === "about" ? "SCROLL ↓" : "CLICK"}
+                      {lightweightPins
+                        ? "TAP →"
+                        : selectedRoute === "about"
+                          ? "SCROLL ↓"
+                          : "CLICK"}
                     </span>
                   </div>
                 </div>
@@ -372,22 +404,29 @@ export function Hero({
                   }`}
                 >
                   <div
-                    id={previewOnly ? undefined : "hero-pinned-cell"}
+                    id={previewOnly || lightweightPins ? undefined : "hero-pinned-cell"}
                     data-pin="cell"
                     className="relative aspect-video w-[calc(40vw-12px)] max-w-[148px] overflow-hidden rounded-lg bg-[#06070B] sm:w-[192px] sm:max-w-none"
                   >
-                    {previewOnly && (
+                    {(previewOnly || lightweightPins) && (
                       <div
                         aria-hidden="true"
                         className="flex h-full w-full items-center justify-center"
                         style={{
                           background:
-                            "radial-gradient(circle at center, rgba(45,212,191,0.34) 0%, rgba(16,185,129,0.14) 36%, rgba(6,7,11,1) 72%)",
+                            "radial-gradient(circle at center, rgba(16,185,129,0.22) 0%, rgba(6,182,212,0.08) 42%, rgba(6,7,11,1) 74%)",
                         }}
                       >
-                        <div className="h-9 w-9 rounded-full border border-emerald-400/50 bg-emerald-500/15 flex items-center justify-center">
-                          <div className="h-3.5 w-3.5 rounded-full bg-indigo-400/75 shadow-[0_0_12px_rgba(129,140,248,0.85)]" />
-                        </div>
+                        <svg viewBox="0 0 120 72" className="h-full w-full">
+                          <circle cx="60" cy="36" r="30" fill="#10B981" fillOpacity="0.16" stroke="#10B981" strokeOpacity="0.55" strokeWidth="1.2" strokeDasharray="3 3" />
+                          <circle cx="60" cy="36" r="14" fill="#8B5CF6" fillOpacity="0.28" stroke="#A78BFA" strokeOpacity="0.6" strokeWidth="1" />
+                          <rect x="38" y="24" width="7" height="3.2" rx="1.6" transform="rotate(-25 38 24)" fill="#F59E0B" />
+                          <rect x="76" y="42" width="7" height="3.2" rx="1.6" transform="rotate(20 76 42)" fill="#F59E0B" />
+                          <circle cx="44" cy="48" r="2" fill="#06B6D4" />
+                          <circle cx="77" cy="24" r="2" fill="#06B6D4" />
+                          <path d="M56 26 Q64 31 56 36 T56 46" stroke="#10B981" strokeWidth="1.8" fill="none" />
+                          <path d="M64 26 Q56 31 64 36 T64 46" stroke="#06B6D4" strokeWidth="1.8" fill="none" />
+                        </svg>
                       </div>
                     )}
                   </div>
@@ -396,7 +435,11 @@ export function Hero({
                       MILESTONES
                     </span>
                     <span className="text-[var(--ink-subtle)]">
-                      {selectedRoute === "milestones" ? "SCROLL ↓" : "CLICK"}
+                      {lightweightPins
+                        ? "TAP →"
+                        : selectedRoute === "milestones"
+                          ? "SCROLL ↓"
+                          : "CLICK"}
                     </span>
                   </div>
                 </div>
@@ -404,7 +447,7 @@ export function Hero({
             </div>
 
             <p className="mt-2 font-mono text-[9.5px] tracking-[0.14em] text-[var(--ink-subtle)] uppercase sm:mt-3 sm:text-[10px]">
-              (Click &amp; Scroll)
+              {lightweightPins ? "(Tap Card to Open)" : "(Click & Scroll)"}
             </p>
           </motion.div>
         </div>

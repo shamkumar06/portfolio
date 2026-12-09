@@ -18,6 +18,8 @@ import {
   BatteryCharging,
   Volume2,
   FileText,
+  ArrowLeft,
+  Compass,
 } from "lucide-react";
 import { Hero } from "@/components/Hero";
 import { VectorMicroscope } from "@/components/VectorMicroscope";
@@ -192,10 +194,8 @@ export function AboutIntro() {
                           src="/images/sham-about-portrait.jpg"
                           alt="Sham Kumar G portrait"
                           fill
-                          priority
-                          unoptimized
-                          quality={100}
-                          sizes="(max-width: 640px) 380px, 720px"
+                          quality={85}
+                          sizes="(max-width: 640px) 220px, 400px"
                           className="object-cover object-[50%_18%] transition-transform duration-700 ease-out group-hover:scale-105"
                         />
                         <div
@@ -778,5 +778,166 @@ export function AboutTribute({
         </motion.div>
       </div>
     </section>
+  );
+}
+
+/**
+ * Streamlined Mobile-First About + Dr. Kalam Tribute View (< 768px):
+ * Zero simulated desktop laptop bezel, zero 8.5x SVG mask zoom, zero per-word MotionValue overhead,
+ * and 100% native touch scrolling at locked 60 fps.
+ */
+export function MobileAboutView({
+  onBackHome,
+  onOpenMilestones,
+}: {
+  onBackHome: () => void;
+  onOpenMilestones: () => void;
+}) {
+  const prefersReduced = useReducedMotion();
+
+  return (
+    <motion.section
+      id="about"
+      initial={prefersReduced ? false : { opacity: 0, y: 14 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+      className="mx-auto min-h-screen max-w-2xl px-4 pt-4 pb-24"
+    >
+      {/* Compact Sticky Mobile Top Bar */}
+      <div className="sticky top-3 z-30 mb-6 flex items-center justify-between gap-2 rounded-full border border-[var(--hairline-strong)] bg-[var(--surface)]/95 px-2.5 py-1.5 shadow-md">
+        <button
+          type="button"
+          onClick={onBackHome}
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 font-mono text-[11px] font-semibold text-[var(--ink)] active:scale-95"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          <span>Home</span>
+        </button>
+
+        <span className="font-mono text-[10px] tracking-[0.16em] text-[var(--ink-subtle)] uppercase">
+          About · Bio
+        </span>
+
+        <button
+          type="button"
+          onClick={onOpenMilestones}
+          className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[var(--ink)] px-3 py-1.5 font-mono text-[10.5px] font-medium text-[var(--canvas)] active:scale-95"
+        >
+          <Compass className="h-3 w-3" />
+          <span>Milestones</span>
+        </button>
+      </div>
+
+      {/* Full-Bleed Readable Editorial Bio Card */}
+      <article className="editorial-card rounded-3xl p-5">
+        <div className="flex items-center gap-4">
+          <div className="relative w-[96px] shrink-0 overflow-hidden rounded-[38%_62%_56%_44%/44%_36%_64%_56%] border border-[var(--hairline-strong)] bg-[var(--surface-subtle)] shadow-md">
+            <div className="relative aspect-[4/5] w-full">
+              <Image
+                src="/images/sham-about-portrait.jpg"
+                alt="Sham Kumar G portrait"
+                fill
+                priority
+                quality={85}
+                sizes="192px"
+                className="object-cover object-[50%_18%]"
+              />
+            </div>
+          </div>
+
+          <div className="min-w-0 flex-1">
+            <span className="font-mono text-[10px] tracking-[0.16em] text-[var(--ink-subtle)] uppercase">
+              Who I Am
+            </span>
+            <h2 className="font-display mt-0.5 text-2xl font-bold tracking-tight text-[var(--ink)]">
+              About
+            </h2>
+            <p className="mt-1 font-mono text-[11px] leading-snug text-[var(--ink-muted)]">
+              Biotechnology Engineering ·{" "}
+              <span className="font-semibold text-[#DC2626] dark:text-[#FF3B30]">
+                Prathyusha Engineering College
+              </span>
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-5 space-y-3.5">
+          <p className="font-display text-[17px] leading-[1.35] font-semibold tracking-tight text-[var(--ink)]">
+            Hi!! I&apos;m Sham Kumar G, a Biotechnology Engineering student @{" "}
+            <span className="text-[#DC2626] dark:text-[#FF3B30]">
+              Prathyusha Engineering College
+            </span>
+            , passionate about Bioinformatics, Computational Biology, AI-driven
+            biotechnology, and interdisciplinary innovation.
+          </p>
+
+          <p className="text-[14px] leading-relaxed text-[var(--ink-muted)]">
+            As I approach the final phase of my undergraduate journey, I look
+            forward to connecting with like-minded individuals, exchanging ideas,
+            and embracing new opportunities with curiosity and confidence.
+            Driven by a passion for continuous learning and exploration, I seek
+            to broaden my perspectives while navigating the evolving intersection
+            of wet-lab biology and computational sciences. My interests extend to
+            Machine Learning, IoT, and biological data analysis, with a
+            particular focus on integrating computational approaches with
+            experimental biology to contribute to advancements in drug discovery
+            and computational biotechnology.
+          </p>
+
+          <p className="font-display text-sm leading-relaxed font-medium text-[var(--ink)]">
+            I enjoy learning, building, experimenting, and collaborating across
+            domains where biology meets intelligent technology.
+          </p>
+        </div>
+
+        <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-[var(--hairline)] pt-4">
+          <a
+            href={RESUME_PDF_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(e) => {
+              if (RESUME_PDF_URL === "#") e.preventDefault();
+            }}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--hairline-strong)] bg-[var(--surface-subtle)] px-4 py-2 font-mono text-xs font-medium text-[var(--ink)]"
+          >
+            <FileText className="h-3.5 w-3.5" />
+            <span>Open Resume</span>
+          </a>
+        </div>
+      </article>
+
+      {/* Inspiration & Dr. A.P.J. Abdul Kalam Tribute */}
+      <article className="mt-6 rounded-3xl border border-[var(--hairline)] bg-[#ECE9E2] p-5 dark:bg-[#14151B]">
+        <span className="font-mono text-[10px] tracking-[0.16em] text-[var(--ink-subtle)] uppercase">
+          What I Learnt · Inspiration
+        </span>
+
+        <div className="mx-auto mt-4 w-full max-w-[230px]">
+          <div className="-rotate-1 rounded-2xl bg-[#F5F2EB] p-3 shadow-lg ring-1 ring-black/10">
+            <div className="relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-[#F5F2EB]">
+              <Image
+                src="/images/apj-kalam-sketch.jpg"
+                alt="Illustration of Dr. A.P.J. Abdul Kalam"
+                fill
+                sizes="230px"
+                className="object-contain mix-blend-multiply"
+              />
+            </div>
+          </div>
+        </div>
+
+        <blockquote className="font-display mt-5 text-lg leading-snug font-semibold tracking-tight text-[var(--ink)]">
+          “Don&apos;t just practice a skill; when a problem is deemed impossible,
+          become the Meaning for the solution. Your name should be the
+          world&apos;s only hope. That 🔥 AURA 💙 of absolute mastery doesn&apos;t
+          just build trust — it makes the impossible look like a warm-up.”
+        </blockquote>
+
+        <p className="mt-3 text-xs leading-relaxed text-[var(--ink-muted)]">
+          Guided by Dr. A.P.J. Abdul Kalam&apos;s enduring vision of
+          multidisciplinary science and engineering serving humanity.
+        </p>
+      </article>
+    </motion.section>
   );
 }

@@ -10,13 +10,47 @@ function SmoothScroll({ children }: { children: React.ReactNode }) {
     const prefersReduced = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
     ).matches;
-    if (prefersReduced) return;
+    const isCoarseTouch =
+      window.matchMedia("(pointer: coarse)").matches ||
+      (navigator.maxTouchPoints > 0 && window.innerWidth < 1024);
+
+    // On mobile/touch devices, native GPU momentum scrolling is 60-120fps and avoids sticky-scroll jitter
+    if (prefersReduced || isCoarseTouch) {
+      const resolveTop = (target: string) => {
+        const el = document.querySelector(target);
+        if (!el) return null;
+        return el.getBoundingClientRect().top + window.scrollY;
+      };
+      const onScrollHome = () =>
+        window.scrollTo({ top: 0, behavior: prefersReduced ? "auto" : "smooth" });
+      const onSnapHome = () => window.scrollTo({ top: 0, behavior: "auto" });
+      const onScrollTarget = (e: Event) => {
+        const detail = (
+          e as CustomEvent<string | { top: number; duration?: number }>
+        ).detail;
+        if (detail === undefined || detail === null) return;
+        const top = typeof detail === "string" ? resolveTop(detail) : detail.top;
+        if (top !== null) {
+          window.scrollTo({
+            top,
+            behavior: prefersReduced ? "auto" : "smooth",
+          });
+        }
+      };
+      window.addEventListener("portfolio:scroll-home", onScrollHome);
+      window.addEventListener("portfolio:snap-home", onSnapHome);
+      window.addEventListener("portfolio:scroll-target", onScrollTarget);
+      return () => {
+        window.removeEventListener("portfolio:scroll-home", onScrollHome);
+        window.removeEventListener("portfolio:snap-home", onSnapHome);
+        window.removeEventListener("portfolio:scroll-target", onScrollTarget);
+      };
+    }
 
     const lenis = new Lenis({
       duration: 1.05,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
-      touchMultiplier: 1.2,
     });
 
     let rafId = 0;

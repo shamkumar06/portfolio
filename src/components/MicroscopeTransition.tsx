@@ -12,12 +12,17 @@ import {
   useSpring,
   useTransform,
 } from "framer-motion";
+import dynamic from "next/dynamic";
 import { VectorMicroscope } from "./VectorMicroscope";
-import { CellDnaCanvas } from "./CellDnaCanvas";
 import {
   MilestonesDnaInteractiveOverlay,
   MilestonesReducedFallback,
 } from "./Milestones";
+
+const CellDnaCanvas = dynamic(
+  () => import("./CellDnaCanvas").then((m) => m.CellDnaCanvas),
+  { ssr: false }
+);
 import type { HeroPortalRoute } from "./Hero";
 import type { MilestoneCategoryId } from "@/data/portfolio";
 

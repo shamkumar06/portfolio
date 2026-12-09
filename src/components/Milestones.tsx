@@ -12,6 +12,7 @@ import {
   useTransform,
 } from "framer-motion";
 import {
+  ArrowLeft,
   ArrowUp,
   Award,
   Briefcase,
@@ -27,6 +28,7 @@ import {
   ShieldCheck,
   Sparkles,
   Trophy,
+  User,
   Wrench,
   X,
   ZoomIn,
@@ -329,56 +331,68 @@ export function MilestonesDnaInteractiveOverlay({
       </AnimatePresence>
 
       {/* Lightbox Modal */}
-      <AnimatePresence>
-        {lightbox && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[85] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
-            onClick={() => setLightbox(null)}
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              transition={{ duration: 0.22 }}
-              onClick={(e) => e.stopPropagation()}
-              className="editorial-card max-h-[90vh] w-full max-w-4xl overflow-hidden rounded-3xl p-4 sm:p-6"
-            >
-              <div className="flex items-start justify-between gap-4 pb-3">
-                <div>
-                  <h3 className="font-display text-lg font-semibold text-[var(--ink)] sm:text-xl">
-                    {lightbox.title}
-                  </h3>
-                  <p className="mt-0.5 text-xs text-[var(--ink-muted)] sm:text-sm">
-                    {lightbox.caption}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setLightbox(null)}
-                  aria-label="Close image preview"
-                  className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--hairline)] text-[var(--ink-muted)] hover:text-[var(--ink)]"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-
-              <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-[var(--hairline)] bg-black/10">
-                <Image
-                  src={lightbox.src}
-                  alt={lightbox.title}
-                  fill
-                  sizes="(max-width: 1024px) 95vw, 900px"
-                  className="object-contain"
-                />
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <LightboxModal lightbox={lightbox} onClose={() => setLightbox(null)} />
     </>
+  );
+}
+
+function LightboxModal({
+  lightbox,
+  onClose,
+}: {
+  lightbox: LightboxState | null;
+  onClose: () => void;
+}) {
+  return (
+    <AnimatePresence>
+      {lightbox && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          className="fixed inset-0 z-[85] flex items-center justify-center bg-black/80 p-4 md:backdrop-blur-sm"
+          onClick={onClose}
+        >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95, y: 10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 10 }}
+            transition={{ duration: 0.22 }}
+            onClick={(e) => e.stopPropagation()}
+            className="editorial-card max-h-[90vh] w-full max-w-4xl overflow-hidden rounded-3xl p-4 sm:p-6"
+          >
+            <div className="flex items-start justify-between gap-4 pb-3">
+              <div>
+                <h3 className="font-display text-lg font-semibold text-[var(--ink)] sm:text-xl">
+                  {lightbox.title}
+                </h3>
+                <p className="mt-0.5 text-xs text-[var(--ink-muted)] sm:text-sm">
+                  {lightbox.caption}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close image preview"
+                className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--hairline)] text-[var(--ink-muted)] hover:text-[var(--ink)]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-[var(--hairline)] bg-black/10">
+              <Image
+                src={lightbox.src}
+                alt={lightbox.title}
+                fill
+                sizes="(max-width: 1024px) 95vw, 900px"
+                className="object-contain"
+              />
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
 
@@ -1269,14 +1283,19 @@ function ExclusiveMilestoneTabOverlay({
   onChangeDiscipline,
   onOpenLightbox,
   onZoomOutToHub,
+  inlineMode = false,
+  lightweightMobile = false,
 }: {
   tabId: MilestoneCategoryId;
   activeDiscipline: "all" | ResearchDiscipline;
   onChangeDiscipline: (d: "all" | ResearchDiscipline) => void;
   onOpenLightbox: (img: LightboxState) => void;
   onZoomOutToHub: () => void;
+  inlineMode?: boolean;
+  lightweightMobile?: boolean;
 }) {
   const prefersReduced = useReducedMotion();
+  const lowMotion = Boolean(prefersReduced) || lightweightMobile;
   const scrollBoxRef = useRef<HTMLDivElement>(null);
   const exitTriggeredRef = useRef(false);
   const exitProgressMV = useMotionValue(0);
@@ -1300,30 +1319,45 @@ function ExclusiveMilestoneTabOverlay({
       ? RESEARCH_PROJECTS
       : RESEARCH_PROJECTS.filter((p) => p.discipline === activeDiscipline);
 
-  const bubbleCardInitial = prefersReduced
-    ? false
+  const bubbleCardInitial = lowMotion
+    ? prefersReduced
+      ? false
+      : { opacity: 0, y: 18 }
     : {
         opacity: 0,
         scale: 0.38,
         y: 38,
         borderRadius: "9999px",
       };
-  const bubbleCardAnimate = {
-    opacity: 1,
-    scale: 1,
-    y: 0,
-    borderRadius: "24px",
-  };
-  const bubbleCardTransition = (idx: number) => ({
-    type: "spring" as const,
-    stiffness: 270,
-    damping: 18,
-    mass: 0.68,
-    delay: 0.08 + idx * 0.075,
-  });
+  const bubbleCardAnimate = lowMotion
+    ? { opacity: 1, y: 0 }
+    : {
+        opacity: 1,
+        scale: 1,
+        y: 0,
+        borderRadius: "24px",
+      };
+  const bubbleCardTransition = (idx: number) =>
+    lowMotion
+      ? {
+          duration: 0.32,
+          delay: Math.min(0.2, idx * 0.045),
+          ease: [0.16, 1, 0.3, 1] as const,
+        }
+      : {
+          type: "spring" as const,
+          stiffness: 270,
+          damping: 18,
+          mass: 0.68,
+          delay: 0.08 + idx * 0.075,
+        };
 
-  // Lock background page scroll while inside the dedicated Milestone Tab
+  // Lock background page scroll ONLY in full-screen desktop overlay mode
   useEffect(() => {
+    if (inlineMode) {
+      timelineRawMV.set(0.5);
+      return;
+    }
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     if (scrollBoxRef.current) {
@@ -1336,10 +1370,11 @@ function ExclusiveMilestoneTabOverlay({
     return () => {
       document.body.style.overflow = prevOverflow;
     };
-  }, [tabId, exitProgressMV, timelineRawMV]);
+  }, [tabId, inlineMode, exitProgressMV, timelineRawMV]);
 
   // Monitor scroll inside the exclusive Tab -> Drive moving Timeline + Zoom Out at bottom
   const handleTabScroll = () => {
+    if (inlineMode) return;
     const el = scrollBoxRef.current;
     if (!el) return;
 
@@ -1369,26 +1404,50 @@ function ExclusiveMilestoneTabOverlay({
   return (
     <motion.div
       ref={scrollBoxRef}
-      data-lenis-prevent
-      onScroll={handleTabScroll}
-      initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.84, borderRadius: "9999px" }}
-      animate={{ opacity: 1, scale: 1, borderRadius: "0px" }}
-      exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.86 }}
-      transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
-      className="fixed inset-0 z-[75] overflow-y-auto bg-[var(--canvas)]"
+      data-lenis-prevent={inlineMode ? undefined : true}
+      onScroll={inlineMode ? undefined : handleTabScroll}
+      initial={
+        inlineMode
+          ? prefersReduced
+            ? false
+            : { opacity: 0, y: 12 }
+          : prefersReduced
+            ? { opacity: 0 }
+            : { opacity: 0, scale: 0.84, borderRadius: "9999px" }
+      }
+      animate={inlineMode ? { opacity: 1, y: 0 } : { opacity: 1, scale: 1, borderRadius: "0px" }}
+      exit={
+        inlineMode
+          ? { opacity: 0 }
+          : prefersReduced
+            ? { opacity: 0 }
+            : { opacity: 0, scale: 0.86 }
+      }
+      transition={{ duration: inlineMode ? 0.28 : 0.42, ease: [0.16, 1, 0.3, 1] }}
+      className={
+        inlineMode
+          ? "relative w-full"
+          : "fixed inset-0 z-[75] overflow-y-auto bg-[var(--canvas)]"
+      }
     >
-      <BubbleBurstStage accent={meta.accent} burstKey={`${tabId}-burst`} />
+      {!inlineMode && !lowMotion && (
+        <BubbleBurstStage accent={meta.accent} burstKey={`${tabId}-burst`} />
+      )}
 
       <motion.div
-        style={{ scale: tabScale, opacity: tabOpacity }}
-        className="mx-auto flex min-h-[calc(100svh+240px)] max-w-6xl flex-col justify-between px-5 pt-6 pb-10 will-change-transform sm:px-8 sm:pt-10"
+        style={inlineMode ? undefined : { scale: tabScale, opacity: tabOpacity }}
+        className={
+          inlineMode
+            ? "mx-auto max-w-6xl px-1 pt-2 pb-6"
+            : "mx-auto flex min-h-[calc(100svh+240px)] max-w-6xl flex-col justify-between px-5 pt-6 pb-10 will-change-transform sm:px-8 sm:pt-10"
+        }
       >
         <div>
           {/* Exclusive Header — Pops Cleanly From Bubble Burst */}
           <motion.div
-            initial={prefersReduced ? false : { opacity: 0, y: -16, scale: 0.94 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ type: "spring", stiffness: 260, damping: 20, delay: 0.04 }}
+            initial={prefersReduced ? false : { opacity: 0, y: -12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
             className="mb-8 flex items-center justify-between gap-4 border-b border-[var(--hairline)] pb-5"
           >
             <div className="flex items-center gap-3">
@@ -1403,14 +1462,16 @@ function ExclusiveMilestoneTabOverlay({
               </h3>
             </div>
 
-            <button
-              type="button"
-              onClick={onZoomOutToHub}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--hairline-strong)] bg-[var(--surface)] px-4 py-2 font-mono text-xs font-medium text-[var(--ink)] shadow-sm transition-colors hover:border-[var(--ink)]"
-            >
-              <ArrowUp className="h-3.5 w-3.5" />
-              <span>MILESTONES</span>
-            </button>
+            {!inlineMode && (
+              <button
+                type="button"
+                onClick={onZoomOutToHub}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--hairline-strong)] bg-[var(--surface)] px-4 py-2 font-mono text-xs font-medium text-[var(--ink)] shadow-sm transition-colors hover:border-[var(--ink)]"
+              >
+                <ArrowUp className="h-3.5 w-3.5" />
+                <span>MILESTONES</span>
+              </button>
+            )}
           </motion.div>
 
           {/* Strict Single-Milestone Content — Split Alternating Photo / Details Moving Timeline for ACADEMICS */}
@@ -1442,8 +1503,8 @@ function ExclusiveMilestoneTabOverlay({
                 </defs>
               </svg>
 
-              {/* Ambient Professional Vector Backdrop Traces & Rotating Orbital Graphics */}
-              {!prefersReduced && (
+              {/* Ambient Professional Vector Backdrop Traces & Rotating Orbital Graphics (Desktop/Tablet) */}
+              {!lowMotion && (
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0 overflow-hidden"
@@ -1566,11 +1627,13 @@ function ExclusiveMilestoneTabOverlay({
                         }}
                         className="group/photo relative aspect-[16/11] w-full select-none"
                       >
-                        {/* Soft Irregular Colored Aura Behind Specimen */}
+                        {/* Soft Irregular Colored Aura Behind Specimen (Radial Gradient — Zero Blur Filter Cost) */}
                         <div
                           aria-hidden="true"
-                          className="pointer-events-none absolute inset-4 rounded-full opacity-35 blur-2xl transition-opacity duration-500 group-hover/photo:opacity-60"
-                          style={{ backgroundColor: item.accent }}
+                          className="pointer-events-none absolute inset-2 rounded-full opacity-40 transition-opacity duration-500 group-hover/photo:opacity-65"
+                          style={{
+                            background: `radial-gradient(circle, ${item.accent}44 0%, transparent 72%)`,
+                          }}
                         />
 
                         {/* Offset Translucent Irregular Vector Echo Shape (No Square Frame) */}
@@ -1579,7 +1642,7 @@ function ExclusiveMilestoneTabOverlay({
                           preserveAspectRatio="none"
                           aria-hidden="true"
                           animate={
-                            prefersReduced
+                            lowMotion
                               ? undefined
                               : {
                                   x: imageOnLeft ? [6, 11, 6] : [-6, -11, -6],
@@ -1594,7 +1657,7 @@ function ExclusiveMilestoneTabOverlay({
                             repeat: Infinity,
                             ease: "easeInOut",
                           }}
-                          className="pointer-events-none absolute inset-0 z-0 h-full w-full"
+                          className="pointer-events-none absolute inset-0 z-0 h-full w-full translate-x-1.5 translate-y-1.5"
                         >
                           <path
                             d={shape.dOverlay}
@@ -1609,7 +1672,7 @@ function ExclusiveMilestoneTabOverlay({
                         {/* Frameless Irregular Clipped Photo Button */}
                         <motion.div
                           animate={
-                            prefersReduced
+                            lowMotion
                               ? undefined
                               : {
                                   y: [0, -5, 0],
@@ -1624,10 +1687,14 @@ function ExclusiveMilestoneTabOverlay({
                             ease: "easeInOut",
                           }}
                           className="relative z-10 h-full w-full"
-                          style={{
-                            filter:
-                              "drop-shadow(0 18px 28px rgba(0, 0, 0, 0.16))",
-                          }}
+                          style={
+                            lowMotion
+                              ? undefined
+                              : {
+                                  filter:
+                                    "drop-shadow(0 18px 28px rgba(0, 0, 0, 0.16))",
+                                }
+                          }
                         >
                           <button
                             type="button"
@@ -1644,10 +1711,10 @@ function ExclusiveMilestoneTabOverlay({
                             }}
                             className="group relative block h-full w-full cursor-pointer overflow-hidden bg-[var(--surface-subtle)] text-left"
                           >
-                            {/* Continuous Slow Ken Burns Motion Inside Irregular Crop */}
+                            {/* Continuous Slow Ken Burns Motion Inside Irregular Crop (Desktop/Tablet) */}
                             <motion.div
                               animate={
-                                prefersReduced
+                                lowMotion
                                   ? undefined
                                   : {
                                       scale: [1.04, 1.15, 1.04],
@@ -1668,7 +1735,7 @@ function ExclusiveMilestoneTabOverlay({
                                 src={item.image}
                                 alt={item.institution}
                                 fill
-                                sizes="(max-width: 768px) 100vw, 480px"
+                                sizes="(max-width: 768px) 94vw, 480px"
                                 className={`object-cover transition-transform duration-700 group-hover:scale-105 ${
                                   item.imageFocus ?? "object-center"
                                 }`}
@@ -1680,7 +1747,7 @@ function ExclusiveMilestoneTabOverlay({
                               className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent"
                             />
 
-                            {!prefersReduced && (
+                            {!lowMotion && (
                               <motion.div
                                 aria-hidden="true"
                                 animate={{ x: ["-130%", "230%"] }}
@@ -1696,7 +1763,7 @@ function ExclusiveMilestoneTabOverlay({
                           </button>
                         </motion.div>
 
-                        {/* Animated Outer Dashed Vector Trace Hugging the Irregular Contour */}
+                        {/* Outer Dashed Vector Trace Hugging the Irregular Contour */}
                         <svg
                           viewBox="0 0 160 110"
                           preserveAspectRatio="none"
@@ -1712,7 +1779,7 @@ function ExclusiveMilestoneTabOverlay({
                             strokeDasharray="8 6"
                             vectorEffect="non-scaling-stroke"
                             animate={
-                              prefersReduced
+                              lowMotion
                                 ? undefined
                                 : { strokeDashoffset: [0, -42] }
                             }
@@ -1737,8 +1804,8 @@ function ExclusiveMilestoneTabOverlay({
 
                         {/* Floating Outside Glass Badges Overlapping the Irregular Silhouette */}
                         <span
-                          className="pointer-events-none absolute bottom-2.5 left-3 z-30 rounded-full border border-white/30 px-3.5 py-1 font-mono text-[10.5px] font-semibold tracking-wider text-white uppercase shadow-md backdrop-blur-md"
-                          style={{ backgroundColor: `${item.accent}DD` }}
+                          className="pointer-events-none absolute bottom-2.5 left-3 z-30 rounded-full border border-white/30 px-3.5 py-1 font-mono text-[10.5px] font-semibold tracking-wider text-white uppercase shadow-md md:backdrop-blur-md"
+                          style={{ backgroundColor: `${item.accent}E6` }}
                         >
                           {item.yearBadge}
                         </span>
@@ -1752,7 +1819,7 @@ function ExclusiveMilestoneTabOverlay({
                               caption: `${item.period} · ${item.title}`,
                             })
                           }
-                          className="absolute right-3 bottom-2.5 z-30 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/30 bg-black/60 text-white shadow-md backdrop-blur-md transition-transform hover:scale-110"
+                          className="absolute right-3 bottom-2.5 z-30 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/30 bg-black/70 text-white shadow-md transition-transform hover:scale-110 md:backdrop-blur-md"
                         >
                           <ZoomIn className="h-3.5 w-3.5" />
                         </button>
@@ -2106,20 +2173,127 @@ function ExclusiveMilestoneTabOverlay({
           )}
         </div>
 
-        {/* Bottom End-of-Scroll Zoom-Out Zone -> Automatically Zooms Out Back to 3D MILESTONES Hub */}
-        <div className="mt-16 flex flex-col items-center justify-center pt-16 pb-12 text-center">
-          <div className="h-1 w-40 overflow-hidden rounded-full bg-[var(--hairline-strong)]">
-            <motion.div
-              style={{ scaleX: barScaleX, transformOrigin: "left", backgroundColor: meta.accent }}
-              className="h-full w-full rounded-full"
-            />
+        {/* Bottom End-of-Scroll Zoom-Out Zone (Full-Screen Desktop Overlay Only) */}
+        {!inlineMode && (
+          <div className="mt-16 flex flex-col items-center justify-center pt-16 pb-12 text-center">
+            <div className="h-1 w-40 overflow-hidden rounded-full bg-[var(--hairline-strong)]">
+              <motion.div
+                style={{ scaleX: barScaleX, transformOrigin: "left", backgroundColor: meta.accent }}
+                className="h-full w-full rounded-full"
+              />
+            </div>
+            <p className="mt-3 font-mono text-[11px] tracking-[0.18em] text-[var(--ink-subtle)] uppercase">
+              Scroll End · Zoom Out to Milestones
+            </p>
           </div>
-          <p className="mt-3 font-mono text-[11px] tracking-[0.18em] text-[var(--ink-subtle)] uppercase">
-            Scroll End · Zoom Out to Milestones
-          </p>
-        </div>
+        )}
       </motion.div>
     </motion.div>
+  );
+}
+
+/**
+ * Streamlined Mobile-First Milestones Experience (< 768px):
+ * Instant 1-tap switching across the Vertical DNA Hub + natural touch document flow (no 340vh WebGL lock).
+ */
+export function MobileMilestonesView({
+  onBackHome,
+  onOpenAbout,
+}: {
+  onBackHome: () => void;
+  onOpenAbout: () => void;
+}) {
+  const [activeBond, setActiveBond] = useState<MilestoneCategoryId>("academic");
+  const [activeDiscipline, setActiveDiscipline] = useState<
+    "all" | ResearchDiscipline
+  >("all");
+  const [lightbox, setLightbox] = useState<LightboxState | null>(null);
+  const contentAnchorRef = useRef<HTMLDivElement>(null);
+
+  const selectAndScroll = (id: MilestoneCategoryId) => {
+    setActiveBond(id);
+    requestAnimationFrame(() => {
+      contentAnchorRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    });
+  };
+
+  return (
+    <section
+      id="milestones"
+      className="mx-auto min-h-screen max-w-3xl px-4 pt-4 pb-24"
+    >
+      {/* Compact Sticky Mobile Navigation Pill */}
+      <div className="sticky top-3 z-30 mb-5 flex items-center justify-between gap-2 rounded-full border border-[var(--hairline-strong)] bg-[var(--surface)]/95 px-2.5 py-1.5 shadow-md">
+        <button
+          type="button"
+          onClick={onBackHome}
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 font-mono text-[11px] font-semibold text-[var(--ink)] active:scale-95"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          <span>Home</span>
+        </button>
+
+        <span className="font-mono text-[10px] tracking-[0.16em] text-[var(--ink-subtle)] uppercase">
+          Milestones
+        </span>
+
+        <button
+          type="button"
+          onClick={onOpenAbout}
+          className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[var(--ink)] px-3 py-1.5 font-mono text-[10.5px] font-medium text-[var(--canvas)] active:scale-95"
+        >
+          <User className="h-3 w-3" />
+          <span>About</span>
+        </button>
+      </div>
+
+      {/* Connected Vertical DNA Helix Interactive Panel */}
+      <VerticalDNAFallbackPanel
+        activeId={activeBond}
+        onSelectBond={(id) => selectAndScroll(id)}
+      />
+
+      {/* Quick Horizontal Milestone Tab Switcher */}
+      <div
+        ref={contentAnchorRef}
+        className="mt-6 flex items-center gap-1.5 overflow-x-auto scroll-mt-16 pb-2"
+      >
+        {DNA_MILESTONE_NODES.map((node) => {
+          const isSelected = activeBond === node.id;
+          return (
+            <button
+              key={node.id}
+              type="button"
+              onClick={() => setActiveBond(node.id)}
+              className={`shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 font-mono text-[10.5px] font-semibold tracking-wider uppercase transition-colors ${
+                isSelected
+                  ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--canvas)]"
+                  : "border-[var(--hairline-strong)] bg-[var(--surface)] text-[var(--ink-muted)]"
+              }`}
+            >
+              {node.label}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="mt-4">
+        <ExclusiveMilestoneTabOverlay
+          tabId={activeBond}
+          activeDiscipline={activeDiscipline}
+          onChangeDiscipline={setActiveDiscipline}
+          onOpenLightbox={setLightbox}
+          onZoomOutToHub={() => {}}
+          inlineMode
+          lightweightMobile
+        />
+      </div>
+
+      <LightboxModal lightbox={lightbox} onClose={() => setLightbox(null)} />
+    </section>
   );
 }
 
@@ -2143,22 +2317,10 @@ export function MilestonesReducedFallback() {
           onChangeDiscipline={setActiveDiscipline}
           onOpenLightbox={setLightbox}
           onZoomOutToHub={() => {}}
+          inlineMode
         />
       </div>
-      {lightbox && (
-        <div
-          className="fixed inset-0 z-[85] flex items-center justify-center bg-black/75 p-4"
-          onClick={() => setLightbox(null)}
-        >
-          <button
-            type="button"
-            onClick={() => setLightbox(null)}
-            className="text-white"
-          >
-            Close
-          </button>
-        </div>
-      )}
+      <LightboxModal lightbox={lightbox} onClose={() => setLightbox(null)} />
     </section>
   );
 }

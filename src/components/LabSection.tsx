@@ -130,11 +130,13 @@ function SkillBentoCard({
         }}
       />
 
-      {/* Soft ambient corner tint */}
+      {/* Soft ambient corner tint (GPU-friendly radial gradient — zero blur filter pass) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-12 -right-12 h-36 w-36 rounded-full opacity-[0.08] blur-2xl transition-opacity duration-300 group-hover/card:opacity-[0.16]"
-        style={{ backgroundColor: group.accent }}
+        className="pointer-events-none absolute -top-12 -right-12 h-36 w-36 rounded-full opacity-[0.14] transition-opacity duration-300 group-hover/card:opacity-[0.26]"
+        style={{
+          background: `radial-gradient(circle, ${group.accent} 0%, transparent 70%)`,
+        }}
       />
 
       <div className="relative z-10 flex items-center justify-between gap-2">
@@ -215,13 +217,11 @@ export function LabSection() {
     mass: 0.5,
   });
 
-  // Smooth theme-aware background color transition from Hero canvas -> Bio-Slate tinted stage -> Hero/Contact canvas
-  const bgColor = useTransform(
+  // GPU-composited opacity crossfade instead of per-frame backgroundColor repaint
+  const tintOpacity = useTransform(
     spanProgress,
     [0.04, 0.28, 0.72, 0.96],
-    isDark
-      ? ["#09090B", "#0C151F", "#0D1322", "#09090B"]
-      : ["#F6F5F2", "#E5EEF1", "#E7ECF2", "#F6F5F2"]
+    [0, 1, 1, 0]
   );
 
   const orb1X = useTransform(spanProgress, [0, 1], ["-12%", "14%"]);
@@ -243,9 +243,21 @@ export function LabSection() {
     <motion.section
       ref={sectionRef}
       id="lab"
-      style={prefersReduced ? undefined : { backgroundColor: bgColor }}
-      className="relative overflow-x-clip pt-14 pb-20 sm:pt-20 sm:pb-24"
+      className="relative overflow-x-clip bg-[var(--canvas)] pt-14 pb-20 sm:pt-20 sm:pb-24"
     >
+      {/* Compositor-Only Tinted Backdrop Crossfade (Zero CSS Paint on Scroll) */}
+      {!prefersReduced && (
+        <motion.div
+          aria-hidden="true"
+          style={{
+            opacity: tintOpacity,
+            background: isDark
+              ? "linear-gradient(180deg, #0C151F 0%, #0D1322 100%)"
+              : "linear-gradient(180deg, #E5EEF1 0%, #E7ECF2 100%)",
+          }}
+          className="pointer-events-none absolute inset-0 z-0 will-change-[opacity]"
+        />
+      )}
       {/* Smooth Top & Bottom Gradient Blends into Hero & Contact Canvases */}
       <div
         aria-hidden="true"
@@ -256,11 +268,11 @@ export function LabSection() {
         className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-20 bg-gradient-to-t from-[var(--canvas)] to-transparent"
       />
 
-      {/* Pre-Feathered Aura Mesh Orbs Drifting Continuously on Scroll (Zero CSS Blur Filter!) */}
+      {/* Pre-Feathered Aura Mesh Orbs Drifting Continuously on Scroll (Desktop/Tablet) */}
       {!prefersReduced && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+          className="pointer-events-none absolute inset-0 z-0 hidden overflow-hidden sm:block"
         >
           <motion.div
             style={{
