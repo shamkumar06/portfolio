@@ -21,23 +21,18 @@ interface BentoLayoutConfig {
 }
 
 const BENTO_LAYOUTS: Record<string, BentoLayoutConfig> = {
-  // Track 01 · Biotech & Bio-Systems (Row 1: 6+6, Row 2: 12)
-  "Wet-Lab & Molecular Assays": {
+  // Track 01 · Biotechnology & Bioprocess (6+6 = 12 cols)
+  "Upstream & Wet-Lab Operations": {
     cardSpan: "lg:col-span-6",
     innerGrid: "grid-cols-3",
     tileSpan: () => "",
   },
-  "Bioprocess & Bio-Instrumentation": {
+  "Downstream Bioprocess & QA/QC": {
     cardSpan: "lg:col-span-6",
     innerGrid: "grid-cols-3",
     tileSpan: () => "",
   },
-  "Clinical Governance & QA/QC": {
-    cardSpan: "lg:col-span-12",
-    innerGrid: "grid-cols-2 sm:grid-cols-4",
-    tileSpan: () => "",
-  },
-  // Track 02 · Computational & AI Skills (Row 1: 4+8, Row 2: 4+8)
+  // Track 02 · Computational, AI & Hardware Systems (Row 1: 4+8, Row 2: 4+8, Row 3: 12)
   "Computational Languages": {
     cardSpan: "lg:col-span-4",
     innerGrid: "grid-cols-2",
@@ -56,6 +51,11 @@ const BENTO_LAYOUTS: Record<string, BentoLayoutConfig> = {
   "Vector Cloud & Data Science": {
     cardSpan: "lg:col-span-8",
     innerGrid: "grid-cols-3",
+    tileSpan: () => "",
+  },
+  "Embedded Hardware & CAD Systems": {
+    cardSpan: "lg:col-span-12",
+    innerGrid: "grid-cols-2 sm:grid-cols-4",
     tileSpan: () => "",
   },
 };

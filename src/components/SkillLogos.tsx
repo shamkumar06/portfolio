@@ -360,6 +360,7 @@ export function SkillLogo({ name }: { name: string }) {
     case "Logistic Regression":
     case "EDA & ROC Analysis":
     case "Bioreactor Telemetry":
+    case "Bioreactor Operations":
       return <Activity className={`${cls} text-pink-500`} />;
 
     case "Confusion Matrix":
@@ -417,13 +418,13 @@ export function SkillLogo({ name }: { name: string }) {
         <svg viewBox="0 0 24 24" className={cls} aria-hidden="true">
           <path
             fill="none"
-            stroke="#F59E0B"
+            stroke="#EC4899"
             strokeWidth="1.8"
             strokeLinecap="round"
             strokeLinejoin="round"
             d="M8 3h8v12l-4 5.5L8 15V3Zm0 4.5h8M8 11.5h8"
           />
-          <circle cx="12" cy="21" r="1.1" fill="#F59E0B" />
+          <circle cx="12" cy="21" r="1.1" fill="#EC4899" />
         </svg>
       );
 

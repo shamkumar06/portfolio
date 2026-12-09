@@ -459,43 +459,33 @@ export const SKILL_DOMAINS: SkillDomainSection[] = [
   {
     id: "biotech",
     badge: "01 · Domain Track",
-    title: "Biotech & Bio-Systems Skills",
+    title: "Biotechnology & Bioprocess Skills",
     subtitle:
-      "Aseptic wet-lab workflows, analytical assays, bioprocess instrumentation & regulatory compliance.",
+      "Aseptic wet-lab workflows, upstream & downstream bioprocessing, analytical assays & regulatory QA/QC.",
     accent: "#10B981",
     groups: [
       {
-        title: "Wet-Lab & Molecular Assays",
+        title: "Upstream & Wet-Lab Operations",
         accent: "#10B981",
         items: [
           "LAF Aseptic Culturing",
           "Animal Cell Culture",
+          "Media Formulation",
           "PCR & Gel Electrophoresis",
           "SDS-PAGE",
           "UV-Vis Spectrophotometry",
-          "Media Formulation",
         ],
       },
       {
-        title: "Bioprocess & Bio-Instrumentation",
-        accent: "#F59E0B",
-        items: [
-          "Bioreactor Telemetry",
-          "Downstream Processing",
-          "ESP32",
-          "Arduino",
-          "Raspberry Pi",
-          "3D CAD & ANSYS",
-        ],
-      },
-      {
-        title: "Clinical Governance & QA/QC",
+        title: "Downstream Bioprocess & QA/QC",
         accent: "#EC4899",
         items: [
-          "FDA / EU IVDR / CDSCO",
-          "GRADE Framework",
+          "Downstream Processing",
+          "Bioreactor Operations",
           "BMR / SOP",
           "QA / QC",
+          "GRADE Framework",
+          "FDA / EU IVDR / CDSCO",
         ],
       },
     ],
@@ -503,9 +493,9 @@ export const SKILL_DOMAINS: SkillDomainSection[] = [
   {
     id: "computational",
     badge: "02 · Domain Track",
-    title: "Computational & AI Skills",
+    title: "Computational, AI & Hardware Systems",
     subtitle:
-      "Multi-agent orchestration, RAG architectures, statistical modeling, vector databases & cloud pipelines.",
+      "Multi-agent orchestration, RAG architectures, statistical ML, vector cloud & embedded prototyping.",
     accent: "#06B6D4",
     groups: [
       {
@@ -546,6 +536,11 @@ export const SKILL_DOMAINS: SkillDomainSection[] = [
           "Anaconda",
           "Kaggle",
         ],
+      },
+      {
+        title: "Embedded Hardware & CAD Systems",
+        accent: "#F59E0B",
+        items: ["ESP32", "Arduino", "Raspberry Pi", "3D CAD & ANSYS"],
       },
     ],
   },
