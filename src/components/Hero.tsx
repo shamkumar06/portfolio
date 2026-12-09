@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { useTheme } from "next-themes";
 import {
   AnimatePresence,
   motion,
@@ -12,6 +13,7 @@ import {
   useSpring,
   useTransform,
 } from "framer-motion";
+import { VectorMicroscope } from "./VectorMicroscope";
 
 const EASE_CINEMATIC: [number, number, number, number] = [0.16, 1, 0.3, 1];
 const NAME_CHARS = "G. Sham Kumar".split("");
@@ -113,29 +115,19 @@ function Bubbling3DName({ prefersReduced }: { prefersReduced: boolean | null }) 
 
 function PushpinNail({
   animatePin = false,
-  landed = true,
-  delay = 0.88,
+  delay = 0.55,
 }: {
   animatePin?: boolean;
-  landed?: boolean;
   delay?: number;
 }) {
   return (
     <motion.div
       aria-hidden="true"
-      initial={
-        animatePin ? { y: -22, scale: 1.45, opacity: 0 } : false
-      }
-      animate={
-        animatePin
-          ? landed
-            ? { y: 0, scale: 1, opacity: 1 }
-            : { y: -22, scale: 1.45, opacity: 0 }
-          : undefined
-      }
+      initial={animatePin ? { y: -12, scale: 1.28 } : false}
+      animate={animatePin ? { y: 0, scale: 1 } : undefined}
       transition={
         animatePin
-          ? { type: "spring", stiffness: 420, damping: 18, delay }
+          ? { type: "spring", stiffness: 360, damping: 16, delay }
           : undefined
       }
       className="pointer-events-none absolute -top-2.5 left-1/2 z-30 h-4 w-4 -translate-x-1/2"
@@ -150,6 +142,242 @@ function PushpinNail({
         }}
       />
     </motion.div>
+  );
+}
+
+/**
+ * Rich Desktop-Grade Mobile Preview for Pin #1 (ABOUT):
+ * Renders the real 3D Lab Bench + FROM CELLS TO CODE + infinite-resolution VectorMicroscope
+ * without mounting the heavy 260vh SVG-mask scroll stage.
+ */
+function MobileBenchPinPreview({ isDark }: { isDark: boolean }) {
+  const zeroNum = useMotionValue(0);
+  const zeroStr = useMotionValue("0%");
+  const darkFilter = useMotionValue(0.95);
+  const edgeFeather = useMotionValue(1);
+  const glare = useMotionValue(0.75);
+
+  return (
+    <div
+      aria-hidden="true"
+      className="relative h-full w-full overflow-hidden select-none"
+    >
+      <Image
+        src={
+          isDark
+            ? "/images/lab-bench-dark-socket-masked.png"
+            : "/images/lab-bench-light-socket-masked.png"
+        }
+        alt=""
+        fill
+        sizes="320px"
+        className="object-cover"
+      />
+
+      {/* Diagonal 3D FROM CELLS / TO CODE Typography Under VectorMicroscope */}
+      <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
+        <div className="grid grid-cols-2 items-center gap-x-[5.8rem] gap-y-1.5 -rotate-[13deg] font-display text-[15px] leading-[0.88] font-bold tracking-[-0.04em] text-[#141519]/90 uppercase dark:text-[#F4F4F5]/92">
+          <span
+            className="text-right"
+            style={{
+              textShadow:
+                "0 1px 0 rgba(255,255,255,0.25), 0 3px 8px rgba(0,0,0,0.28)",
+            }}
+          >
+            FROM
+          </span>
+          <span
+            className="text-left"
+            style={{
+              textShadow:
+                "0 1px 0 rgba(255,255,255,0.25), 0 3px 8px rgba(0,0,0,0.28)",
+            }}
+          >
+            CELLS
+          </span>
+          <span
+            className="text-right"
+            style={{
+              textShadow:
+                "0 1px 0 rgba(255,255,255,0.25), 0 3px 8px rgba(0,0,0,0.28)",
+            }}
+          >
+            TO
+          </span>
+          <span
+            className="text-left"
+            style={{
+              textShadow:
+                "0 1px 0 rgba(255,255,255,0.25), 0 3px 8px rgba(0,0,0,0.28)",
+            }}
+          >
+            CODE
+          </span>
+        </div>
+      </div>
+
+      {/* Real Full 3D-Shaded VectorMicroscope */}
+      <div className="pointer-events-none absolute top-[52.8%] left-[50%] z-20 aspect-square w-[46%] -translate-x-1/2 -translate-y-1/2">
+        <VectorMicroscope
+          outerRingRotate={zeroNum}
+          innerRingRotate={zeroNum}
+          mainKnobRollY={zeroStr}
+          fineKnobRollY={zeroStr}
+          darkFilterOpacity={darkFilter}
+          edgeFeatherOpacity={edgeFeather}
+          glassGlareOpacity={glare}
+        />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Rich Desktop-Grade Mobile Preview for Pin #2 (MILESTONES):
+ * Multi-layered volumetric 3D-shaded Eukaryotic Cell membrane, geodesic wireframe lattice,
+ * amber mitochondria capsules, cyan vesicles, nuclear envelope, and twisted 3D DNA helix.
+ */
+function MobileCellPinPreview() {
+  const rungs = [-24, -18, -12, -6, 0, 6, 12, 18, 24];
+
+  return (
+    <div
+      aria-hidden="true"
+      className="relative flex h-full w-full items-center justify-center overflow-hidden bg-[#06070B]"
+      style={{
+        background:
+          "radial-gradient(circle at 50% 50%, rgba(16,185,129,0.28) 0%, rgba(6,182,212,0.12) 44%, rgba(6,7,11,1) 78%)",
+      }}
+    >
+      <svg viewBox="0 0 240 135" className="h-full w-full">
+        <defs>
+          <radialGradient id="mobMembrane" cx="38%" cy="32%" r="68%">
+            <stop offset="0%" stopColor="#34D399" stopOpacity="0.28" />
+            <stop offset="55%" stopColor="#059669" stopOpacity="0.16" />
+            <stop offset="88%" stopColor="#047857" stopOpacity="0.34" />
+            <stop offset="100%" stopColor="#10B981" stopOpacity="0.06" />
+          </radialGradient>
+          <radialGradient id="mobNucleus" cx="36%" cy="32%" r="68%">
+            <stop offset="0%" stopColor="#C4B5FD" stopOpacity="0.45" />
+            <stop offset="55%" stopColor="#7C3AED" stopOpacity="0.32" />
+            <stop offset="100%" stopColor="#4C1D95" stopOpacity="0.48" />
+          </radialGradient>
+          <linearGradient id="mobMito" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#FCD34D" />
+            <stop offset="50%" stopColor="#F59E0B" />
+            <stop offset="100%" stopColor="#92400E" />
+          </linearGradient>
+          <radialGradient id="mobVesicle" cx="32%" cy="30%" r="65%">
+            <stop offset="0%" stopColor="#A5F3FC" />
+            <stop offset="55%" stopColor="#06B6D4" />
+            <stop offset="100%" stopColor="#164E63" />
+          </radialGradient>
+          <linearGradient id="mobStrandA" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#6EE7B7" />
+            <stop offset="50%" stopColor="#10B981" />
+            <stop offset="100%" stopColor="#047857" />
+          </linearGradient>
+          <linearGradient id="mobStrandB" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#67E8F9" />
+            <stop offset="50%" stopColor="#06B6D4" />
+            <stop offset="100%" stopColor="#0E7490" />
+          </linearGradient>
+        </defs>
+
+        {/* Outer Volumetric Phospholipid Cell Sphere */}
+        <circle cx="120" cy="67.5" r="56" fill="url(#mobMembrane)" stroke="#10B981" strokeOpacity="0.55" strokeWidth="1.2" />
+        {/* Outer Specular Rim Arc */}
+        <path d="M 76 36 A 52 52 0 0 1 154 27" fill="none" stroke="#A7F3D0" strokeOpacity="0.4" strokeWidth="1.4" strokeLinecap="round" />
+
+        {/* Geodesic Cell Membrane Faceted Wireframe Lattice */}
+        <g stroke="#34D399" strokeOpacity="0.22" strokeWidth="0.7" fill="none">
+          <polygon points="120,13 158,28 173,67 158,107 120,122 82,107 67,67 82,28" />
+          <polygon points="120,24 148,40 156,67 148,95 120,111 92,95 84,67 92,40" />
+          <line x1="120" y1="13" x2="120" y2="24" />
+          <line x1="158" y1="28" x2="148" y2="40" />
+          <line x1="173" y1="67" x2="156" y2="67" />
+          <line x1="158" y1="107" x2="148" y2="95" />
+          <line x1="120" y1="122" x2="120" y2="111" />
+          <line x1="82" y1="107" x2="92" y2="95" />
+          <line x1="67" y1="67" x2="84" y2="67" />
+          <line x1="82" y1="28" x2="92" y2="40" />
+          <line x1="82" y1="28" x2="148" y2="40" />
+          <line x1="158" y1="28" x2="156" y2="67" />
+          <line x1="158" y1="107" x2="120" y2="111" />
+          <line x1="82" y1="107" x2="84" y2="67" />
+        </g>
+
+        {/* Cytoplasmic Organelles: Shaded Mitochondria Capsules */}
+        <g transform="translate(80 45) rotate(-28)">
+          <rect x="-8" y="-3.5" width="16" height="7" rx="3.5" fill="url(#mobMito)" stroke="#FDE68A" strokeOpacity="0.45" strokeWidth="0.6" />
+          <path d="M -5 0 Q -3 -2 -1 0 T 3 0 T 6 0" fill="none" stroke="#78350F" strokeOpacity="0.6" strokeWidth="0.8" />
+        </g>
+        <g transform="translate(159 86) rotate(24)">
+          <rect x="-8" y="-3.5" width="16" height="7" rx="3.5" fill="url(#mobMito)" stroke="#FDE68A" strokeOpacity="0.45" strokeWidth="0.6" />
+          <path d="M -5 0 Q -3 -2 -1 0 T 3 0 T 6 0" fill="none" stroke="#78350F" strokeOpacity="0.6" strokeWidth="0.8" />
+        </g>
+        <g transform="translate(155 43) rotate(36)">
+          <rect x="-7" y="-3" width="14" height="6" rx="3" fill="url(#mobMito)" opacity="0.92" />
+        </g>
+        <g transform="translate(83 92) rotate(18)">
+          <rect x="-6.5" y="-2.8" width="13" height="5.6" rx="2.8" fill="url(#mobMito)" opacity="0.88" />
+        </g>
+
+        {/* Cytoplasmic Cyan Vesicle Spheres */}
+        <circle cx="94" cy="108" r="3.2" fill="url(#mobVesicle)" />
+        <circle cx="145" cy="107" r="2.8" fill="url(#mobVesicle)" />
+        <circle cx="166" cy="64" r="3.4" fill="url(#mobVesicle)" />
+        <circle cx="72" cy="68" r="2.9" fill="url(#mobVesicle)" />
+        <circle cx="128" cy="24" r="2.6" fill="url(#mobVesicle)" />
+
+        {/* Inner Violet Nuclear Envelope + Geodesic Wireframe */}
+        <circle cx="120" cy="67.5" r="28" fill="url(#mobNucleus)" stroke="#A78BFA" strokeOpacity="0.65" strokeWidth="1.2" />
+        <g stroke="#C4B5FD" strokeOpacity="0.32" strokeWidth="0.65" fill="none">
+          <polygon points="120,40 140,48 148,67.5 140,87 120,95 100,87 92,67.5 100,48" />
+          <ellipse cx="120" cy="67.5" rx="27" ry="11" transform="rotate(-22 120 67.5)" />
+          <ellipse cx="120" cy="67.5" rx="27" ry="11" transform="rotate(28 120 67.5)" />
+        </g>
+
+        {/* Molecular 3D DNA Double Helix Core Inside Nucleus */}
+        <g>
+          {rungs.map((dy, i) => {
+            const y = 67.5 + dy;
+            const phase = (dy / 26) * Math.PI * 1.45;
+            const span = Math.sin(phase) * 10.5;
+            return (
+              <g key={i}>
+                <line
+                  x1={120 - span}
+                  y1={y}
+                  x2={120 + span}
+                  y2={y}
+                  stroke="#A78BFA"
+                  strokeOpacity="0.82"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                />
+                <circle cx={120 - span} cy={y} r="1.6" fill="#6EE7B7" />
+                <circle cx={120 + span} cy={y} r="1.6" fill="#67E8F9" />
+              </g>
+            );
+          })}
+          <path
+            d="M 111 41 C 132 50, 108 62, 120 67.5 C 132 73, 108 85, 129 94"
+            fill="none"
+            stroke="url(#mobStrandB)"
+            strokeWidth="3.2"
+            strokeLinecap="round"
+          />
+          <path
+            d="M 129 41 C 108 50, 132 62, 120 67.5 C 108 73, 132 85, 111 94"
+            fill="none"
+            stroke="url(#mobStrandA)"
+            strokeWidth="3.4"
+            strokeLinecap="round"
+          />
+        </g>
+      </svg>
+    </div>
   );
 }
 
@@ -172,15 +400,17 @@ export function Hero({
   const photoContainerRef = useRef<HTMLDivElement>(null);
   const diveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const prefersReduced = useReducedMotion();
+  const { resolvedTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
   const [enteringRoute, setEnteringRoute] = useState<
     "about" | "milestones" | null
   >(null);
-  const [aboutPinned, setAboutPinned] = useState(false);
-  const [milestonesPinned, setMilestonesPinned] = useState(false);
   const skipIntro =
     Boolean(prefersReduced) || previewOnly || suppressIntro || lightweightPins;
+  const isDark = mounted ? resolvedTheme === "dark" : true;
 
   useEffect(() => {
+    setMounted(true);
     return () => {
       if (diveTimerRef.current) clearTimeout(diveTimerRef.current);
     };
@@ -408,7 +638,6 @@ export function Hero({
                       : undefined
                   }
                   viewport={{ once: true, amount: 0.15 }}
-                  onViewportEnter={() => setAboutPinned(true)}
                   transition={
                     lightweightPins && !prefersReduced
                       ? {
@@ -462,7 +691,6 @@ export function Hero({
                     >
                       <PushpinNail
                         animatePin={Boolean(lightweightPins && !prefersReduced)}
-                        landed={aboutPinned}
                         delay={0.55}
                       />
                   <div
@@ -478,28 +706,7 @@ export function Hero({
                       className="relative aspect-video w-full overflow-hidden rounded-xl bg-[#ECE9E2] md:w-[192px] md:rounded-lg dark:bg-[#0B0C10]"
                     >
                       {lightweightPins && !previewOnly && (
-                        <div
-                          aria-hidden="true"
-                          className="relative flex h-full w-full items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_50%_50%,rgba(56,189,248,0.2)_0%,rgba(255,255,255,0.06)_44%,transparent_78%)] select-none"
-                        >
-                          <div className="grid grid-cols-2 items-center gap-x-24 gap-y-1 -rotate-[12deg] font-display text-[17px] leading-none font-bold tracking-tight text-[#141519]/90 uppercase dark:text-[#F4F4F5]/95">
-                            <span className="text-right">FROM</span>
-                            <span className="text-left">CELLS</span>
-                            <span className="text-right">TO</span>
-                            <span className="text-left">CODE</span>
-                          </div>
-                          <svg
-                            viewBox="0 0 80 80"
-                            className="absolute h-24 w-24 drop-shadow-[0_6px_14px_rgba(0,0,0,0.5)]"
-                            fill="none"
-                          >
-                            <rect x="24" y="47" width="32" height="21" rx="7" fill="#27272A" />
-                            <rect x="30" y="17" width="20" height="28" rx="9" fill="#3F3F46" />
-                            <circle cx="40" cy="36" r="14" fill="#111318" stroke="#E4E4E7" strokeOpacity="0.48" strokeWidth="2" />
-                            <circle cx="40" cy="36" r="9.5" fill="#090A0D" stroke="#DC2626" strokeOpacity="0.78" strokeWidth="1.2" />
-                            <circle cx="40" cy="36" r="5.5" fill="#06B6D4" fillOpacity="0.28" />
-                          </svg>
-                        </div>
+                        <MobileBenchPinPreview isDark={isDark} />
                       )}
                     </div>
                     <div className="mt-2 flex items-center justify-between gap-1 px-1.5 font-mono text-[10.5px] tracking-[0.12em] whitespace-nowrap uppercase md:mt-1.5 md:px-1 md:text-[8.5px]">
@@ -551,7 +758,6 @@ export function Hero({
                       : undefined
                   }
                   viewport={{ once: true, amount: 0.15 }}
-                  onViewportEnter={() => setMilestonesPinned(true)}
                   transition={
                     lightweightPins && !prefersReduced
                       ? {
@@ -605,7 +811,6 @@ export function Hero({
                     >
                       <PushpinNail
                         animatePin={Boolean(lightweightPins && !prefersReduced)}
-                        landed={milestonesPinned}
                         delay={0.7}
                       />
                   <div
@@ -622,27 +827,7 @@ export function Hero({
                       className="relative aspect-video w-full overflow-hidden rounded-xl bg-[#06070B] md:w-[192px] md:rounded-lg"
                     >
                       {(previewOnly || lightweightPins) && (
-                        <div
-                          aria-hidden="true"
-                          className="flex h-full w-full items-center justify-center"
-                          style={{
-                            background:
-                              "radial-gradient(circle at center, rgba(16,185,129,0.24) 0%, rgba(6,182,212,0.1) 44%, rgba(6,7,11,1) 76%)",
-                          }}
-                        >
-                          <svg viewBox="0 0 180 102" className="h-full w-full">
-                            <circle cx="90" cy="51" r="42" fill="#10B981" fillOpacity="0.16" stroke="#10B981" strokeOpacity="0.58" strokeWidth="1.5" strokeDasharray="4 4" />
-                            <circle cx="90" cy="51" r="21" fill="#8B5CF6" fillOpacity="0.28" stroke="#A78BFA" strokeOpacity="0.65" strokeWidth="1.2" />
-                            <rect x="57" y="34" width="11" height="4.8" rx="2.4" transform="rotate(-25 57 34)" fill="#F59E0B" />
-                            <rect x="114" y="60" width="11" height="4.8" rx="2.4" transform="rotate(20 114 60)" fill="#F59E0B" />
-                            <rect x="112" y="30" width="9" height="4" rx="2" transform="rotate(35 112 30)" fill="#F59E0B" opacity="0.85" />
-                            <circle cx="65" cy="68" r="2.8" fill="#06B6D4" />
-                            <circle cx="115" cy="40" r="2.6" fill="#06B6D4" />
-                            <circle cx="72" cy="30" r="2.2" fill="#34D399" />
-                            <path d="M84 36 Q96 43 84 51 T84 66" stroke="#10B981" strokeWidth="2.4" fill="none" strokeLinecap="round" />
-                            <path d="M96 36 Q84 43 96 51 T96 66" stroke="#06B6D4" strokeWidth="2.4" fill="none" strokeLinecap="round" />
-                          </svg>
-                        </div>
+                        <MobileCellPinPreview />
                       )}
                     </div>
                     <div className="mt-2 flex items-center justify-between gap-1 px-1.5 font-mono text-[10.5px] tracking-[0.12em] whitespace-nowrap uppercase md:mt-1.5 md:px-1 md:text-[8.5px]">
