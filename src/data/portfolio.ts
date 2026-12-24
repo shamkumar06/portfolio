@@ -338,6 +338,10 @@ export interface ExperienceItem {
   kind: string;
   summary: string;
   tags: string[];
+  image?: string;
+  imageLabel?: string;
+  video?: string;
+  videoLabel?: string;
 }
 
 export const INTERNSHIPS_EXPERIENCE: ExperienceItem[] = [
@@ -381,7 +385,32 @@ export const INTERNSHIPS_EXPERIENCE: ExperienceItem[] = [
       "Managed technical design documentation, procurement auditing, team finances, and primary track driving across a 25+ engineer national competition squad mentored by Mr. Gopinath Narayanan.",
     tags: ["Documentation Lead", "Finance & Audit", "Main Driver", "25+ Team"],
   },
+  {
+    id: "saeiss-ddc-volunteer",
+    organization: "SAEINDIA Southern Section · Prathyusha Engineering College",
+    role: "Event Volunteer — 12th Edition Drone Development Challenge 2026-27",
+    period: "23rd – 25th Oct 2026",
+    kind: "Volunteered in Workshop",
+    summary:
+      "Volunteered at the 12th Edition SAEISS Drone Development Challenge & technical workshops featuring Dr. Japakumar Singaram PhD (Systems & Control Engineering, SDR, Deep Learning, Edge AI) and Dr. R. K. Ramanathan (Former Director, Aeronautical Development Agency, Ministry of Defence, Govt. of India). Received Certificate of Appreciation.",
+    tags: [
+      "Volunteered in Workshop",
+      "SAEISS DDC 2026-27",
+      "Edge AI & Control Session",
+      "Certificate of Appreciation",
+    ],
+    image: "/images/sae-ddc-volunteer-certificate.jpg",
+    imageLabel: "Certificate of Appreciation · SAEISS DDC 2026-27",
+    video: "/videos/sae-drone-workshop-volunteer.mp4",
+    videoLabel: "Workshop & Volunteer Highlight Reel · 0:38",
+  },
 ];
+
+export interface GalleryPhoto {
+  src: string;
+  caption: string;
+  focus?: string;
+}
 
 export interface AchievementItem {
   id: string;
@@ -393,19 +422,69 @@ export interface AchievementItem {
   detail: string;
   hasCertificate?: boolean;
   link?: string;
+  gallery?: GalleryPhoto[];
 }
+
+export const ZENIX_BIO_GALLERY: GalleryPhoto[] = [
+  {
+    src: "/images/zenix-bio/architecture-pitch.jpg",
+    caption:
+      "Presenting Agentic AI + RAG Clinical Dossier Architecture at Agilisium",
+    focus: "object-[50%_40%]",
+  },
+  {
+    src: "/images/zenix-bio/medals-awards-collage.jpg",
+    caption:
+      "1st Place Gold Medals & Winner Certificates — Ideas Into Action",
+    focus: "object-[50%_48%]",
+  },
+  {
+    src: "/images/zenix-bio/certificates-excellence-participation.jpg",
+    caption:
+      "Winner Certificate of Excellence & Participation signed by Raj Babu (CEO, Agilisium)",
+    focus: "object-[50%_28%]",
+  },
+  {
+    src: "/images/zenix-bio/agilisium-cohort-group.jpg",
+    caption:
+      "Full cohort, mentors, and judges at Agilisium Chennai Demo Day",
+    focus: "object-[50%_58%]",
+  },
+  {
+    src: "/images/zenix-bio/team-podium-pitch.jpg",
+    caption: "Team pitch presentation on Demo Day (04 Dec 2026)",
+    focus: "object-[50%_38%]",
+  },
+  {
+    src: "/images/zenix-bio/demo-day-gps-collage.jpg",
+    caption:
+      "Perungudi, Chennai Demo Day pitch highlights & team huddle",
+    focus: "object-[50%_38%]",
+  },
+  {
+    src: "/images/zenix-bio/demo-day-wristbands.jpg",
+    caption: "Zenix Bio Hackathon 01 · Demo Day team wristbands",
+    focus: "object-[50%_50%]",
+  },
+  {
+    src: "/images/zenix-bio/sham-blazer-portrait.jpg",
+    caption: "On-site at Agilisium Demo Day, Chennai (04 Dec 2026)",
+    focus: "object-[50%_28%]",
+  },
+];
 
 export const HACKATHONS_ACHIEVEMENTS: AchievementItem[] = [
   {
     id: "zenix-bio",
-    date: "Dec 2026",
+    date: "04 Dec 2026",
     award: "1st Place Winner · ₹17,500 First Prize",
     event: "Zenix Bio Hackathon 01",
-    organizer: "Agilisium · World Trade Center, Chennai",
+    organizer: "Agilisium · Learning Partner: Bversity · Chennai",
     project: "Biomarker Validation Strategy (Agentic AI + RAG Clinical Dossier Engine)",
     detail:
       "Won First Place for architecting a PMID-verified, FDA/EU IVDR/CDSCO-grounded clinical biomarker validation engine with LangGraph, LangSmith, Supabase Vector DB, HITL, and GRADE evidence ranking.",
     hasCertificate: true,
+    gallery: ZENIX_BIO_GALLERY,
   },
   {
     id: "agro-360",

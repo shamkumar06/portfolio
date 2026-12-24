@@ -17,6 +17,8 @@ import {
   Award,
   Briefcase,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Cpu,
   ExternalLink,
   FileCheck2,
@@ -39,6 +41,8 @@ import {
   INTERNSHIPS_EXPERIENCE,
   RESEARCH_DISCIPLINES,
   RESEARCH_PROJECTS,
+  ZENIX_BIO_GALLERY,
+  type GalleryPhoto,
   type MilestoneCategoryId,
   type ResearchDiscipline,
   type ResearchProject,
@@ -49,6 +53,9 @@ interface LightboxState {
   src: string;
   title: string;
   caption: string;
+  type?: "image" | "video";
+  gallery?: GalleryPhoto[];
+  initialIndex?: number;
 }
 
 const DNA_MILESTONE_NODES: {
@@ -343,6 +350,36 @@ function LightboxModal({
   lightbox: LightboxState | null;
   onClose: () => void;
 }) {
+  const [galleryIndex, setGalleryIndex] = useState(0);
+  const items = lightbox?.gallery;
+  const hasGallery = Boolean(items && items.length > 1);
+
+  useEffect(() => {
+    setGalleryIndex(lightbox?.initialIndex ?? 0);
+  }, [lightbox]);
+
+  const stepGallery = useCallback(
+    (delta: number) => {
+      if (!items || items.length === 0) return;
+      setGalleryIndex((prev) => (prev + delta + items.length) % items.length);
+    },
+    [items]
+  );
+
+  useEffect(() => {
+    if (!hasGallery) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "ArrowLeft") stepGallery(-1);
+      else if (e.key === "ArrowRight") stepGallery(1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [hasGallery, stepGallery]);
+
+  const activePhoto = items?.[galleryIndex];
+  const displaySrc = activePhoto?.src ?? lightbox?.src ?? "";
+  const displayCaption = activePhoto?.caption ?? lightbox?.caption ?? "";
+
   return (
     <AnimatePresence>
       {lightbox && (
@@ -350,7 +387,7 @@ function LightboxModal({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[85] flex items-center justify-center bg-black/80 p-4 md:backdrop-blur-sm"
+          className="fixed inset-0 z-[85] flex items-center justify-center bg-black/85 p-4 md:backdrop-blur-sm"
           onClick={onClose}
         >
           <motion.div
@@ -359,15 +396,22 @@ function LightboxModal({
             exit={{ opacity: 0, scale: 0.95, y: 10 }}
             transition={{ duration: 0.22 }}
             onClick={(e) => e.stopPropagation()}
-            className="editorial-card max-h-[90vh] w-full max-w-4xl overflow-hidden rounded-3xl p-4 sm:p-6"
+            className="editorial-card max-h-[92vh] w-full max-w-4xl overflow-hidden rounded-3xl p-4 sm:p-6"
           >
             <div className="flex items-start justify-between gap-4 pb-3">
-              <div>
-                <h3 className="font-display text-lg font-semibold text-[var(--ink)] sm:text-xl">
-                  {lightbox.title}
-                </h3>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="font-display text-lg font-semibold text-[var(--ink)] sm:text-xl">
+                    {lightbox.title}
+                  </h3>
+                  {hasGallery && items && (
+                    <span className="rounded-full bg-[var(--surface-subtle)] px-2.5 py-0.5 font-mono text-[10.5px] font-medium text-[var(--ink-muted)]">
+                      {galleryIndex + 1} / {items.length}
+                    </span>
+                  )}
+                </div>
                 <p className="mt-0.5 text-xs text-[var(--ink-muted)] sm:text-sm">
-                  {lightbox.caption}
+                  {displayCaption}
                 </p>
               </div>
               <button
@@ -380,19 +424,708 @@ function LightboxModal({
               </button>
             </div>
 
-            <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-[var(--hairline)] bg-black/10">
-              <Image
-                src={lightbox.src}
-                alt={lightbox.title}
-                fill
-                sizes="(max-width: 1024px) 95vw, 900px"
-                className="object-contain"
-              />
+            <div
+              className={`relative w-full overflow-hidden rounded-2xl border border-[var(--hairline)] ${
+                lightbox.type === "video"
+                  ? "h-[min(70vh,560px)] bg-black"
+                  : hasGallery
+                    ? "h-[min(66vh,540px)] bg-neutral-950"
+                    : "aspect-[16/10] bg-black/10"
+              }`}
+            >
+              {lightbox.type === "video" ? (
+                <video
+                  src={displaySrc}
+                  controls
+                  autoPlay
+                  playsInline
+                  className="h-full w-full object-contain"
+                />
+              ) : (
+                <Image
+                  src={displaySrc}
+                  alt={displayCaption || lightbox.title}
+                  fill
+                  sizes="(max-width: 1024px) 95vw, 900px"
+                  className="object-contain"
+                />
+              )}
+
+              {hasGallery && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => stepGallery(-1)}
+                    aria-label="Previous event photo"
+                    className="absolute top-1/2 left-3 z-10 inline-flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/60 text-white backdrop-blur-sm transition-transform hover:scale-110"
+                  >
+                    <ChevronLeft className="h-5 w-5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => stepGallery(1)}
+                    aria-label="Next event photo"
+                    className="absolute top-1/2 right-3 z-10 inline-flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/60 text-white backdrop-blur-sm transition-transform hover:scale-110"
+                  >
+                    <ChevronRight className="h-5 w-5" />
+                  </button>
+                </>
+              )}
             </div>
+
+            {hasGallery && items && (
+              <div className="mt-3 flex items-center gap-2 overflow-x-auto pb-1">
+                {items.map((item, idx) => (
+                  <button
+                    key={item.src}
+                    type="button"
+                    onClick={() => setGalleryIndex(idx)}
+                    aria-label={`View photo ${idx + 1}: ${item.caption}`}
+                    className={`relative h-12 w-16 shrink-0 cursor-pointer overflow-hidden rounded-lg border transition-all ${
+                      idx === galleryIndex
+                        ? "scale-105 border-cyan-400 ring-2 ring-cyan-400/50"
+                        : "border-[var(--hairline)] opacity-60 hover:opacity-100"
+                    }`}
+                  >
+                    <Image
+                      src={item.src}
+                      alt={item.caption}
+                      fill
+                      sizes="64px"
+                      className={`object-cover ${item.focus ?? "object-center"}`}
+                    />
+                  </button>
+                ))}
+              </div>
+            )}
           </motion.div>
         </motion.div>
       )}
     </AnimatePresence>
+  );
+}
+
+const MOLECULAR_NODES: {
+  x: number;
+  y: number;
+  size: number;
+  ring: string;
+  tag: string;
+  driftX: number;
+  driftY: number;
+  duration: number;
+}[] = [
+  {
+    // 0: architecture-pitch.jpg
+    x: 50,
+    y: 47,
+    size: 220,
+    ring: "#06B6D4",
+    tag: "Architecture Pitch",
+    driftX: 5,
+    driftY: -8,
+    duration: 5.6,
+  },
+  {
+    // 1: medals-awards-collage.jpg
+    x: 14,
+    y: 23,
+    size: 184,
+    ring: "#F59E0B",
+    tag: "1st Place Medals",
+    driftX: -6,
+    driftY: 7,
+    duration: 6.2,
+  },
+  {
+    // 2: certificates-excellence-participation.jpg
+    x: 37,
+    y: 15,
+    size: 162,
+    ring: "#10B981",
+    tag: "Winner Certificates",
+    driftX: 5,
+    driftY: 6,
+    duration: 5.9,
+  },
+  {
+    // 3: agilisium-cohort-group.jpg
+    x: 66,
+    y: 16,
+    size: 178,
+    ring: "#8B5CF6",
+    tag: "Agilisium Cohort",
+    driftX: -5,
+    driftY: 6,
+    duration: 6.5,
+  },
+  {
+    // 4: team-podium-pitch.jpg
+    x: 86,
+    y: 34,
+    size: 174,
+    ring: "#EC4899",
+    tag: "Team Podium Pitch",
+    driftX: 6,
+    driftY: -6,
+    duration: 6.0,
+  },
+  {
+    // 5: demo-day-gps-collage.jpg
+    x: 15,
+    y: 72,
+    size: 180,
+    ring: "#3B82F6",
+    tag: "Demo Day · Perungudi",
+    driftX: -5,
+    driftY: -7,
+    duration: 6.3,
+  },
+  {
+    // 6: demo-day-wristbands.jpg
+    x: 48,
+    y: 83,
+    size: 162,
+    ring: "#06B6D4",
+    tag: "Demo Day Wristbands",
+    driftX: 5,
+    driftY: -5,
+    duration: 5.7,
+  },
+  {
+    // 7: sham-blazer-portrait.jpg
+    x: 82,
+    y: 75,
+    size: 180,
+    ring: "#10B981",
+    tag: "Agilisium Venue",
+    driftX: -6,
+    driftY: 6,
+    duration: 6.6,
+  },
+];
+
+const MOLECULAR_BONDS: [number, number][] = [
+  [0, 1],
+  [0, 2],
+  [0, 3],
+  [0, 4],
+  [0, 5],
+  [0, 6],
+  [0, 7],
+  [1, 2],
+  [2, 3],
+  [3, 4],
+  [4, 7],
+  [7, 6],
+  [6, 5],
+  [5, 1],
+];
+
+const AMBIENT_SPORES = [
+  { x: 26, y: 47, r: 4.5, color: "#06B6D4", dur: 7 },
+  { x: 74, y: 49, r: 5.5, color: "#8B5CF6", dur: 8.2 },
+  { x: 52, y: 20, r: 3.5, color: "#F59E0B", dur: 6.5 },
+  { x: 35, y: 66, r: 4.5, color: "#10B981", dur: 7.6 },
+  { x: 64, y: 64, r: 4, color: "#EC4899", dur: 6.9 },
+  { x: 6, y: 50, r: 4, color: "#3B82F6", dur: 8.5 },
+  { x: 94, y: 54, r: 4.5, color: "#F59E0B", dur: 7.4 },
+];
+
+function HackathonGalleryShowcase({
+  gallery,
+  eventTitle,
+  onOpenLightbox,
+}: {
+  gallery: GalleryPhoto[];
+  eventTitle: string;
+  onOpenLightbox: (img: LightboxState) => void;
+}) {
+  const prefersReduced = useReducedMotion();
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+
+  return (
+    <div className="mt-5">
+      {/* Desktop Interactive Realistic Biotech Molecular Constellation (md+) */}
+      <motion.div
+        initial={prefersReduced ? false : { opacity: 0, scale: 0.96 }}
+        whileInView={{ opacity: 1, scale: 1 }}
+        viewport={{ once: false, amount: 0.15 }}
+        transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+        className="relative hidden h-[640px] w-full overflow-hidden rounded-3xl border border-[var(--hairline-strong)] bg-[#070913] shadow-2xl md:block lg:h-[680px]"
+      >
+        {/* Realistic Laboratory Dark-Field Microscopy Backdrop */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(ellipse 68% 62% at 50% 47%, rgba(6,182,212,0.16) 0%, rgba(99,102,241,0.11) 42%, rgba(7,9,19,0.98) 82%)",
+          }}
+        />
+
+        {/* Realistic Vector Chemical Hex-Lattice + Optical Microscope Calibration Reticle */}
+        <svg
+          viewBox="0 0 1000 680"
+          preserveAspectRatio="xMidYMid slice"
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full opacity-55"
+        >
+          <defs>
+            <pattern
+              id="bioHexLattice"
+              width="72"
+              height="62.35"
+              patternUnits="userSpaceOnUse"
+            >
+              <path
+                d="M18 0 L54 0 L72 31.18 L54 62.35 L18 62.35 L0 31.18 Z"
+                fill="none"
+                stroke="#38BDF8"
+                strokeOpacity="0.09"
+                strokeWidth="0.9"
+              />
+              <circle cx="18" cy="0" r="1.4" fill="#38BDF8" fillOpacity="0.18" />
+              <circle cx="54" cy="62.35" r="1.4" fill="#8B5CF6" fillOpacity="0.18" />
+            </pattern>
+            <radialGradient id="reticleMaskGrad" cx="50%" cy="48%" r="52%">
+              <stop offset="0%" stopColor="white" stopOpacity="1" />
+              <stop offset="72%" stopColor="white" stopOpacity="0.45" />
+              <stop offset="100%" stopColor="white" stopOpacity="0" />
+            </radialGradient>
+            <mask id="hexFadeMask">
+              <rect width="1000" height="680" fill="url(#reticleMaskGrad)" />
+            </mask>
+          </defs>
+
+          {/* Subtle Benzene / Hexagonal Molecular Mesh */}
+          <rect
+            width="1000"
+            height="680"
+            fill="url(#bioHexLattice)"
+            mask="url(#hexFadeMask)"
+          />
+
+          {/* Calibrated Optical Microscope Crosshair & Degree Rings */}
+          <g stroke="#38BDF8" strokeOpacity="0.2" fill="none">
+            <circle cx="500" cy="320" r="158" strokeWidth="1" strokeDasharray="3 5" />
+            <circle cx="500" cy="320" r="265" strokeWidth="1.1" strokeDasharray="12 8" />
+            <circle cx="500" cy="320" r="370" strokeWidth="0.8" strokeDasharray="4 10" />
+            <line x1="500" y1="24" x2="500" y2="616" strokeWidth="0.7" strokeDasharray="2 8" />
+            <line x1="60" y1="320" x2="940" y2="320" strokeWidth="0.7" strokeDasharray="2 8" />
+          </g>
+
+          {/* Precision Compass Degree Ticks on Outer Microscope Ring */}
+          {Array.from({ length: 24 }, (_, i) => {
+            const angle = (i * 15 * Math.PI) / 180;
+            const rIn = i % 3 === 0 ? 255 : 260;
+            const rOut = 268;
+            return (
+              <line
+                key={i}
+                x1={500 + Math.cos(angle) * rIn}
+                y1={320 + Math.sin(angle) * rIn}
+                x2={500 + Math.cos(angle) * rOut}
+                y2={320 + Math.sin(angle) * rOut}
+                stroke={i % 6 === 0 ? "#22D3EE" : "#818CF8"}
+                strokeOpacity={i % 3 === 0 ? "0.45" : "0.22"}
+                strokeWidth={i % 3 === 0 ? "1.6" : "0.9"}
+              />
+            );
+          })}
+        </svg>
+
+        {/* Slowly Rotating Precision Vector Ring Around Nucleus */}
+        {!prefersReduced && (
+          <motion.svg
+            viewBox="0 0 320 320"
+            aria-hidden="true"
+            animate={{ rotate: 360 }}
+            transition={{ duration: 42, repeat: Infinity, ease: "linear" }}
+            className="pointer-events-none absolute top-[47%] left-1/2 h-[296px] w-[296px] -translate-x-1/2 -translate-y-1/2 will-change-transform"
+          >
+            <circle
+              cx="160"
+              cy="160"
+              r="142"
+              fill="none"
+              stroke="#22D3EE"
+              strokeOpacity="0.35"
+              strokeWidth="1.2"
+              strokeDasharray="26 14 6 14"
+            />
+            <circle cx="160" cy="18" r="4" fill="#22D3EE" />
+            <circle cx="160" cy="302" r="3.5" fill="#A78BFA" />
+            <circle cx="18" cy="160" r="3" fill="#FBBF24" />
+            <circle cx="302" cy="160" r="3" fill="#34D399" />
+          </motion.svg>
+        )}
+
+        {/* Free-Floating Glowing Micro-Vesicles */}
+        {!prefersReduced &&
+          AMBIENT_SPORES.map((spore, i) => (
+            <motion.span
+              key={i}
+              aria-hidden="true"
+              animate={{
+                y: [-8, 0, 8, 0, -8],
+                x: [0, 8, 0, -8, 0],
+                opacity: [0.35, 0.85, 0.45, 0.85, 0.35],
+              }}
+              transition={{
+                duration: spore.dur * 1.45,
+                repeat: Infinity,
+                ease: "easeInOut",
+              }}
+              style={{
+                left: `${spore.x}%`,
+                top: `${spore.y}%`,
+                width: spore.r * 2,
+                height: spore.r * 2,
+                background: `radial-gradient(circle at 30% 30%, #ffffff, ${spore.color})`,
+                boxShadow: `0 0 14px ${spore.color}`,
+              }}
+              className="pointer-events-none absolute rounded-full will-change-transform"
+            />
+          ))}
+
+        {/* Realistic Curved Double-Strand Covalent Bond Network */}
+        <svg
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full"
+        >
+          <defs>
+            <linearGradient id="bondGlowGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#22D3EE" />
+              <stop offset="50%" stopColor="#818CF8" />
+              <stop offset="100%" stopColor="#F59E0B" />
+            </linearGradient>
+          </defs>
+
+          {MOLECULAR_BONDS.map(([a, b], bIdx) => {
+            const nodeA = MOLECULAR_NODES[a];
+            const nodeB = MOLECULAR_NODES[b];
+            if (!nodeA || !nodeB) return null;
+            const x1 = nodeA.x;
+            const y1 = nodeA.y;
+            const x2 = nodeB.x;
+            const y2 = nodeB.y;
+            const midX = (x1 + x2) / 2 + (bIdx % 2 === 0 ? 2.2 : -2.2);
+            const midY = (y1 + y2) / 2 + (bIdx % 2 === 0 ? -1.8 : 1.8);
+            const dCurve = `M ${x1} ${y1} Q ${midX} ${midY} ${x2} ${y2}`;
+            const isHighlighted = hoveredIdx === a || hoveredIdx === b;
+
+            return (
+              <g key={bIdx}>
+                {/* Soft outer luminous bond sheath */}
+                <path
+                  d={dCurve}
+                  fill="none"
+                  stroke={isHighlighted ? nodeA.ring : "url(#bondGlowGrad)"}
+                  strokeOpacity={isHighlighted ? 0.42 : 0.14}
+                  strokeWidth={isHighlighted ? 1.15 : 0.65}
+                  strokeLinecap="round"
+                  className="transition-all duration-500 ease-out"
+                />
+                {/* Primary crisp covalent filament */}
+                <path
+                  d={dCurve}
+                  fill="none"
+                  stroke={isHighlighted ? "#ffffff" : nodeA.ring}
+                  strokeOpacity={isHighlighted ? 0.95 : 0.44}
+                  strokeWidth={isHighlighted ? 0.42 : 0.24}
+                  strokeDasharray="1.8 1.2"
+                  strokeLinecap="round"
+                  className="transition-all duration-500 ease-out"
+                />
+                {/* Mid-bond covalent junction electron bead */}
+                <circle
+                  cx={midX}
+                  cy={midY}
+                  r={isHighlighted ? 0.65 : 0.38}
+                  fill={isHighlighted ? "#ffffff" : nodeA.ring}
+                  fillOpacity={isHighlighted ? 0.95 : 0.55}
+                  className="transition-all duration-500 ease-out"
+                />
+              </g>
+            );
+          })}
+        </svg>
+
+        {/* 8 Large Realistic 3D-Glass Bio-Membrane Photo Molecules (Pure GPU Transform Motion) */}
+        {gallery.map((photo, idx) => {
+          const spec =
+            MOLECULAR_NODES[idx] ?? MOLECULAR_NODES[idx % MOLECULAR_NODES.length];
+          const isHovered = hoveredIdx === idx;
+          const isDimmed = hoveredIdx !== null && !isHovered;
+          const burstX = (50 - spec.x) * 4.2;
+          const burstY = (47 - spec.y) * 3.2;
+
+          return (
+            <div
+              key={photo.src}
+              style={{
+                left: `${spec.x}%`,
+                top: `${spec.y}%`,
+                width: spec.size,
+                height: spec.size,
+                zIndex: isHovered ? 35 : idx === 0 ? 18 : 12,
+              }}
+              className="absolute -translate-x-1/2 -translate-y-1/2"
+            >
+              {/* Scroll-Triggered Smooth GPU Dispersion from Center */}
+              <motion.div
+                initial={
+                  prefersReduced
+                    ? false
+                    : {
+                        x: burstX,
+                        y: burstY,
+                        scale: 0.35,
+                        opacity: 0,
+                      }
+                }
+                whileInView={{
+                  x: 0,
+                  y: 0,
+                  scale: 1,
+                  opacity: 1,
+                }}
+                viewport={{ once: true, amount: 0.12 }}
+                transition={{
+                  type: "spring",
+                  stiffness: 78,
+                  damping: 22,
+                  mass: 0.95,
+                  delay: idx * 0.055,
+                }}
+                className="h-full w-full will-change-transform"
+              >
+                {/* Instant Zero-Lag Hover Scale & Focus */}
+                <motion.div
+                  animate={{
+                    scale: isHovered ? 1.11 : isDimmed ? 0.95 : 1,
+                    opacity: isDimmed ? 0.72 : 1,
+                  }}
+                  transition={{
+                    type: "spring",
+                    stiffness: 280,
+                    damping: 28,
+                    mass: 0.5,
+                  }}
+                  className="h-full w-full will-change-transform"
+                >
+                  {/* Continuous Fluid Elliptical Membrane Float */}
+                  <motion.div
+                    animate={
+                      prefersReduced
+                        ? undefined
+                        : {
+                            x: [0, spec.driftX, 0, -spec.driftX, 0],
+                            y: [-spec.driftY, 0, spec.driftY, 0, -spec.driftY],
+                            rotate: [
+                              0,
+                              idx % 2 === 0 ? 1.2 : -1.2,
+                              0,
+                              idx % 2 === 0 ? -1.2 : 1.2,
+                              0,
+                            ],
+                          }
+                    }
+                    transition={{
+                      duration: spec.duration * 1.65,
+                      repeat: Infinity,
+                      ease: "easeInOut",
+                    }}
+                    className="relative h-full w-full will-change-transform"
+                  >
+                {/* Realistic Outer Phospholipid Double-Ring SVG Aura */}
+                <svg
+                  viewBox="0 0 200 200"
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -inset-2.5 h-[calc(100%+20px)] w-[calc(100%+20px)]"
+                >
+                  <circle
+                    cx="100"
+                    cy="100"
+                    r="95"
+                    fill="none"
+                    stroke={spec.ring}
+                    strokeOpacity={isHovered ? "0.75" : "0.28"}
+                    strokeWidth={isHovered ? "1.6" : "1"}
+                    strokeDasharray="10 6"
+                    className="transition-all duration-300 ease-out"
+                  />
+                  {/* Specular Orbit Electron Dots on Membrane Rim */}
+                  <circle cx="100" cy="5" r="3" fill={spec.ring} />
+                  <circle cx="195" cy="100" r="2.2" fill="#ffffff" fillOpacity="0.7" />
+                </svg>
+
+                <button
+                  type="button"
+                  onMouseEnter={() => setHoveredIdx(idx)}
+                  onMouseLeave={() => setHoveredIdx(null)}
+                  onClick={() =>
+                    onOpenLightbox({
+                      src: photo.src,
+                      title: `${eventTitle} · Agilisium Chennai`,
+                      caption: photo.caption,
+                      gallery,
+                      initialIndex: idx,
+                    })
+                  }
+                  aria-label={`${spec.tag}: ${photo.caption}`}
+                  style={{
+                    borderColor: isHovered ? "#ffffff" : `${spec.ring}E6`,
+                    boxShadow: isHovered
+                      ? `0 0 42px ${spec.ring}AA, 0 18px 36px rgba(0,0,0,0.65), inset 0 0 22px rgba(255,255,255,0.28)`
+                      : `0 14px 32px rgba(0,0,0,0.65), 0 0 22px ${spec.ring}44, inset 0 0 14px rgba(255,255,255,0.16)`,
+                  }}
+                  className="group relative h-full w-full cursor-pointer overflow-hidden rounded-full border-[2.5px] bg-neutral-900 text-left transition-all duration-300 ease-out"
+                >
+                  <Image
+                    src={photo.src}
+                    alt={photo.caption}
+                    fill
+                    sizes="240px"
+                    className={`object-cover transition-transform duration-500 ease-out group-hover:scale-108 ${
+                      photo.focus ?? "object-center"
+                    }`}
+                  />
+
+                  {/* Realistic 3D Curved Glass Lens Specular Crescent + Rim Caustic */}
+                  <svg
+                    viewBox="0 0 200 200"
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 h-full w-full"
+                  >
+                    <defs>
+                      <linearGradient id={`glassSheen-${idx}`} x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stopColor="#ffffff" stopOpacity="0.46" />
+                        <stop offset="55%" stopColor="#ffffff" stopOpacity="0.06" />
+                        <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+                      </linearGradient>
+                    </defs>
+                    <ellipse
+                      cx="84"
+                      cy="42"
+                      rx="56"
+                      ry="24"
+                      transform="rotate(-18 84 42)"
+                      fill={`url(#glassSheen-${idx})`}
+                    />
+                    <circle
+                      cx="100"
+                      cy="100"
+                      r="96"
+                      fill="none"
+                      stroke="white"
+                      strokeOpacity="0.22"
+                      strokeWidth="2.5"
+                    />
+                  </svg>
+                </button>
+
+                {/* Crisp Unclipped External Glass Label Pill Below Bubble */}
+                <div className="pointer-events-none absolute -bottom-3 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap">
+                  <span
+                    className="inline-flex items-center gap-1.5 rounded-full border bg-[#0b1020]/92 px-2.5 py-0.5 font-mono text-[9.5px] font-semibold tracking-wider text-white uppercase shadow-lg backdrop-blur-md"
+                    style={{ borderColor: `${spec.ring}99` }}
+                  >
+                    <span
+                      className="h-1.5 w-1.5 rounded-full"
+                      style={{ backgroundColor: spec.ring }}
+                    />
+                    <span>{spec.tag}</span>
+                  </span>
+                </div>
+                  </motion.div>
+                </motion.div>
+              </motion.div>
+            </div>
+          );
+        })}
+      </motion.div>
+
+      {/* Mobile (< md): Large Staggered 2-Column Realistic Bio-Bubble Hive */}
+      <div className="relative grid grid-cols-2 gap-x-3 gap-y-6 rounded-3xl border border-[var(--hairline-strong)] bg-[#070913] px-3.5 pt-4 pb-6 md:hidden">
+        {gallery.map((photo, idx) => {
+          const spec =
+            MOLECULAR_NODES[idx] ?? MOLECULAR_NODES[idx % MOLECULAR_NODES.length];
+          const isStaggered = idx % 2 === 1;
+          return (
+            <motion.div
+              key={photo.src}
+              initial={
+                prefersReduced
+                  ? false
+                  : { opacity: 0, scale: 0.5, y: 24 }
+              }
+              whileInView={{ opacity: 1, scale: 1, y: 0 }}
+              viewport={{ once: false, amount: 0.15 }}
+              transition={{
+                type: "spring",
+                stiffness: 220,
+                damping: 18,
+                delay: Math.min(0.24, idx * 0.045),
+              }}
+              className={`relative mx-auto w-full max-w-[178px] ${
+                isStaggered ? "mt-4" : ""
+              }`}
+            >
+              <motion.button
+                type="button"
+                whileTap={prefersReduced ? undefined : { scale: 0.94 }}
+                onClick={() =>
+                  onOpenLightbox({
+                    src: photo.src,
+                    title: `${eventTitle} · Agilisium Chennai`,
+                    caption: photo.caption,
+                    gallery,
+                    initialIndex: idx,
+                  })
+                }
+                style={{
+                  borderColor: `${spec.ring}E6`,
+                  boxShadow: `0 10px 24px rgba(0,0,0,0.55), 0 0 16px ${spec.ring}44`,
+                }}
+                className="group relative aspect-square w-full cursor-pointer overflow-hidden rounded-full border-2 bg-neutral-900"
+              >
+                <Image
+                  src={photo.src}
+                  alt={photo.caption}
+                  fill
+                  sizes="45vw"
+                  className={`object-cover ${photo.focus ?? "object-center"}`}
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 rounded-full"
+                  style={{
+                    background:
+                      "radial-gradient(circle at 28% 20%, rgba(255,255,255,0.28) 0%, transparent 45%)",
+                  }}
+                />
+              </motion.button>
+              <div className="pointer-events-none absolute -bottom-2.5 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap">
+                <span
+                  className="inline-flex items-center gap-1 rounded-full border bg-[#0b1020]/92 px-2 py-0.5 font-mono text-[8.5px] font-semibold tracking-wider text-white uppercase shadow-md"
+                  style={{ borderColor: `${spec.ring}88` }}
+                >
+                  <span
+                    className="h-1.5 w-1.5 rounded-full"
+                    style={{ backgroundColor: spec.ring }}
+                  />
+                  <span>{spec.tag}</span>
+                </span>
+              </div>
+            </motion.div>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 
@@ -736,7 +1469,7 @@ function BiomarkerVisualPanel({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <button
           type="button"
           onClick={() =>
@@ -798,6 +1531,40 @@ function BiomarkerVisualPanel({
             </span>
             <p className="mt-0.5 truncate text-sm font-semibold text-[var(--ink)]">
               View 1st Place Certificate
+            </p>
+          </div>
+          <ZoomIn className="h-4 w-4 shrink-0 text-[var(--ink-muted)] transition-transform group-hover:scale-110 group-hover:text-[var(--ink)]" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() =>
+            onOpenLightbox({
+              src: ZENIX_BIO_GALLERY[0].src,
+              title: "Zenix Bio Hackathon 01 · Agilisium Chennai",
+              caption: ZENIX_BIO_GALLERY[0].caption,
+              gallery: ZENIX_BIO_GALLERY,
+              initialIndex: 0,
+            })
+          }
+          className="group flex cursor-pointer items-center gap-3.5 rounded-2xl border border-[var(--hairline)] bg-[var(--surface-subtle)] p-3 text-left transition-all hover:border-[var(--hairline-strong)]"
+        >
+          <div className="relative h-14 w-20 shrink-0 overflow-hidden rounded-xl border border-[var(--hairline)]">
+            <Image
+              src="/images/zenix-bio/medals-awards-collage.jpg"
+              alt="Zenix Bio Hackathon Demo Day & Gold Medals"
+              fill
+              sizes="80px"
+              className="object-cover object-center transition-transform duration-300 group-hover:scale-105"
+            />
+          </div>
+          <div className="min-w-0 flex-1">
+            <span className="inline-flex items-center gap-1 font-mono text-[10px] text-[var(--ink-subtle)] uppercase">
+              <Trophy className="h-3 w-3" />
+              Demo Day &amp; Awards
+            </span>
+            <p className="mt-0.5 truncate text-sm font-semibold text-[var(--ink)]">
+              View Event Gallery (8)
             </p>
           </div>
           <ZoomIn className="h-4 w-4 shrink-0 text-[var(--ink-muted)] transition-transform group-hover:scale-110 group-hover:text-[var(--ink)]" />
@@ -2062,37 +2829,195 @@ function ExclusiveMilestoneTabOverlay({
                   initial={bubbleCardInitial}
                   animate={bubbleCardAnimate}
                   transition={bubbleCardTransition(idx)}
-                  className="editorial-card flex flex-col justify-between overflow-hidden p-6"
+                  className={`editorial-card relative flex flex-col justify-between overflow-hidden p-6 ${
+                    exp.video || exp.image ? "md:col-span-2" : ""
+                  }`}
                 >
-                  <div>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="rounded-full bg-[var(--surface-subtle)] px-2.5 py-0.5 font-mono text-[10px] font-medium text-[var(--ink)]">
-                        {exp.kind}
-                      </span>
-                      <span className="font-mono text-[11px] text-[var(--ink-subtle)]">
-                        {exp.period}
-                      </span>
-                    </div>
-                    <h4 className="font-display mt-3 text-lg font-semibold text-[var(--ink)] sm:text-xl">
-                      {exp.organization}
-                    </h4>
-                    <p className="mt-0.5 text-xs font-medium text-[var(--ink)] sm:text-sm">
-                      {exp.role}
-                    </p>
-                    <p className="mt-2.5 text-xs leading-relaxed text-[var(--ink-muted)] sm:text-sm">
-                      {exp.summary}
-                    </p>
-                  </div>
+                  {(exp.video || exp.image) && (
+                    <motion.div
+                      aria-hidden="true"
+                      animate={
+                        lowMotion
+                          ? undefined
+                          : { backgroundPosition: ["0% 50%", "100% 50%", "0% 50%"] }
+                      }
+                      transition={{ duration: 7, repeat: Infinity, ease: "linear" }}
+                      style={{ backgroundSize: "200% 100%" }}
+                      className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-amber-400 via-pink-500 to-cyan-400"
+                    />
+                  )}
 
-                  <div className="mt-4 flex flex-wrap gap-1.5 border-t border-[var(--hairline)] pt-3.5">
-                    {exp.tags.map((tag) => (
-                      <span
-                        key={tag}
-                        className="rounded-full border border-[var(--hairline)] bg-[var(--surface-subtle)] px-2.5 py-0.5 font-mono text-[10px] text-[var(--ink-muted)]"
+                  <div
+                    className={
+                      exp.video
+                        ? "grid grid-cols-1 items-center gap-6 md:grid-cols-[minmax(0,1fr)_272px]"
+                        : "flex h-full flex-col justify-between"
+                    }
+                  >
+                    <div className="flex h-full flex-col justify-between gap-4">
+                      <div>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/25 bg-[var(--surface-subtle)] px-2.5 py-0.5 font-mono text-[10px] font-medium text-[var(--ink)]">
+                            {exp.video && (
+                              <span className="relative flex h-1.5 w-1.5">
+                                {!lowMotion && (
+                                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75" />
+                                )}
+                                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-amber-500" />
+                              </span>
+                            )}
+                            <span>{exp.kind}</span>
+                          </span>
+                          <span className="font-mono text-[11px] text-[var(--ink-subtle)]">
+                            {exp.period}
+                          </span>
+                        </div>
+                        <h4 className="font-display mt-3 text-lg font-semibold text-[var(--ink)] sm:text-xl">
+                          {exp.organization}
+                        </h4>
+                        <p className="mt-0.5 text-xs font-medium text-[var(--ink)] sm:text-sm">
+                          {exp.role}
+                        </p>
+                        <p className="mt-2.5 text-xs leading-relaxed text-[var(--ink-muted)] sm:text-sm">
+                          {exp.summary}
+                        </p>
+                      </div>
+
+                      {exp.image && (
+                        <motion.button
+                          type="button"
+                          initial={
+                            lowMotion ? false : { opacity: 0, y: 14, scale: 0.96 }
+                          }
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          transition={{
+                            type: "spring",
+                            stiffness: 240,
+                            damping: 22,
+                            delay: 0.14,
+                          }}
+                          whileHover={lowMotion ? undefined : { y: -3, scale: 1.01 }}
+                          onClick={() =>
+                            onOpenLightbox({
+                              src: exp.image!,
+                              title: exp.organization,
+                              caption: exp.imageLabel ?? `${exp.period} · ${exp.role}`,
+                            })
+                          }
+                          className="group relative block aspect-[1600/731] w-full cursor-pointer overflow-hidden rounded-2xl border border-[var(--hairline-strong)] bg-neutral-950 text-left shadow-md transition-shadow hover:shadow-xl"
+                        >
+                          <Image
+                            src={exp.image}
+                            alt={exp.imageLabel ?? exp.role}
+                            fill
+                            sizes="(max-width: 768px) 92vw, 720px"
+                            className="object-contain transition-transform duration-500 group-hover:scale-[1.015]"
+                          />
+
+                          {/* Subtle Metallic Light Sweep Over Certificate */}
+                          {!lowMotion && (
+                            <motion.div
+                              aria-hidden="true"
+                              animate={{ x: ["-130%", "230%"] }}
+                              transition={{
+                                duration: 4.8,
+                                repeat: Infinity,
+                                repeatDelay: 3.2,
+                                ease: "easeInOut",
+                              }}
+                              className="pointer-events-none absolute inset-y-0 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/18 to-transparent"
+                            />
+                          )}
+
+                          {/* Precision Vector Corner Reticles */}
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 rounded-tl-md border-t-2 border-l-2 border-amber-300/70 transition-all duration-300 group-hover:top-2 group-hover:left-2 group-hover:border-amber-300"
+                          />
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute top-2.5 right-2.5 h-3.5 w-3.5 rounded-tr-md border-t-2 border-r-2 border-amber-300/70 transition-all duration-300 group-hover:top-2 group-hover:right-2 group-hover:border-amber-300"
+                          />
+
+                          <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/70 via-black/25 to-transparent"
+                          />
+                          <div className="absolute inset-x-3 bottom-2.5 flex items-center justify-between gap-2 text-white">
+                            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/65 px-2.5 py-1 font-mono text-[10px] font-medium backdrop-blur-sm">
+                              <Award className="h-3 w-3 text-amber-300" />
+                              <span>{exp.imageLabel ?? "Certificate Preview"}</span>
+                            </span>
+                            <span className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-white/25 bg-black/65 transition-transform group-hover:scale-110">
+                              <ZoomIn className="h-3.5 w-3.5" />
+                            </span>
+                          </div>
+                        </motion.button>
+                      )}
+
+                      <div className="flex flex-wrap gap-1.5 border-t border-[var(--hairline)] pt-3.5">
+                        {exp.tags.map((tag) => (
+                          <span
+                            key={tag}
+                            className="rounded-full border border-[var(--hairline)] bg-[var(--surface-subtle)] px-2.5 py-0.5 font-mono text-[10px] text-[var(--ink-muted)]"
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
+                    {exp.video && (
+                      <motion.div
+                        initial={
+                          lowMotion ? false : { opacity: 0, x: 20, scale: 0.94 }
+                        }
+                        animate={{ opacity: 1, x: 0, scale: 1 }}
+                        transition={{
+                          type: "spring",
+                          stiffness: 230,
+                          damping: 22,
+                          delay: 0.2,
+                        }}
+                        className="relative mx-auto w-full max-w-[260px] self-center md:max-w-none"
                       >
-                        {tag}
-                      </span>
-                    ))}
+                        {!lowMotion && (
+                          <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute -inset-2 rounded-[26px] opacity-40 blur-md"
+                            style={{
+                              background:
+                                "radial-gradient(circle at 50% 35%, rgba(245,158,11,0.38), rgba(6,182,212,0.22) 60%, transparent 80%)",
+                            }}
+                          />
+                        )}
+                        <div className="relative overflow-hidden rounded-2xl border border-[var(--hairline-strong)] bg-black shadow-xl">
+                          <video
+                            src={exp.video}
+                            controls
+                            playsInline
+                            preload="metadata"
+                            aria-label={exp.videoLabel ?? exp.role}
+                            className="block h-auto w-full"
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onOpenLightbox({
+                                src: exp.video!,
+                                title: exp.organization,
+                                caption: `${exp.period} · ${exp.role}`,
+                                type: "video",
+                              })
+                            }
+                            aria-label="Open workshop reel in fullscreen theater"
+                            className="absolute top-2.5 right-2.5 z-10 inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/55 text-white backdrop-blur-sm transition-transform hover:scale-110"
+                          >
+                            <ZoomIn className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </motion.div>
+                    )}
                   </div>
                 </motion.article>
               ))}
@@ -2101,74 +3026,130 @@ function ExclusiveMilestoneTabOverlay({
 
           {tabId === "hackathons" && (
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-              {HACKATHONS_ACHIEVEMENTS.map((ach, idx) => (
-                <motion.article
-                  key={ach.id}
-                  initial={bubbleCardInitial}
-                  animate={bubbleCardAnimate}
-                  transition={bubbleCardTransition(idx)}
-                  className="editorial-card flex flex-col justify-between overflow-hidden p-6"
-                >
-                  <div>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--ink)] px-3 py-1 font-mono text-[10.5px] font-medium text-[var(--canvas)]">
-                        <Trophy className="h-3 w-3" />
-                        <span>{ach.award}</span>
-                      </span>
-                      <span className="font-mono text-[11px] text-[var(--ink-subtle)]">
-                        {ach.date}
-                      </span>
+              {HACKATHONS_ACHIEVEMENTS.map((ach, idx) => {
+                const isFeaturedGallery = Boolean(ach.gallery?.length);
+                const isFullRow = isFeaturedGallery || ach.id === "orcid-record";
+                return (
+                  <motion.article
+                    key={ach.id}
+                    initial={bubbleCardInitial}
+                    animate={bubbleCardAnimate}
+                    transition={bubbleCardTransition(idx)}
+                    className={`editorial-card relative flex flex-col justify-between overflow-hidden p-6 ${
+                      isFullRow ? "md:col-span-2" : ""
+                    }`}
+                  >
+                    {isFeaturedGallery && (
+                      <motion.div
+                        aria-hidden="true"
+                        animate={
+                          lowMotion
+                            ? undefined
+                            : {
+                                backgroundPosition: [
+                                  "0% 50%",
+                                  "100% 50%",
+                                  "0% 50%",
+                                ],
+                              }
+                        }
+                        transition={{
+                          duration: 7,
+                          repeat: Infinity,
+                          ease: "linear",
+                        }}
+                        style={{ backgroundSize: "200% 100%" }}
+                        className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-violet-500 via-cyan-400 to-amber-400"
+                      />
+                    )}
+
+                    <div>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--ink)] px-3 py-1 font-mono text-[10.5px] font-medium text-[var(--canvas)]">
+                          <Trophy className="h-3 w-3" />
+                          <span>{ach.award}</span>
+                        </span>
+                        <span className="font-mono text-[11px] text-[var(--ink-subtle)]">
+                          {ach.date}
+                        </span>
+                      </div>
+
+                      <h4 className="font-display mt-4 text-lg font-semibold text-[var(--ink)] sm:text-xl">
+                        {ach.event}
+                      </h4>
+                      <p className="mt-0.5 font-mono text-[11px] text-[var(--ink-subtle)]">
+                        {ach.organizer}
+                      </p>
+                      <p className="mt-2.5 text-xs font-medium text-[var(--ink)] sm:text-sm">
+                        {ach.project}
+                      </p>
+                      <p className="mt-2 text-xs leading-relaxed text-[var(--ink-muted)] sm:text-sm">
+                        {ach.detail}
+                      </p>
+
+                      {ach.gallery && ach.gallery.length > 0 && (
+                        <HackathonGalleryShowcase
+                          gallery={ach.gallery}
+                          eventTitle={ach.event}
+                          onOpenLightbox={onOpenLightbox}
+                        />
+                      )}
                     </div>
 
-                    <h4 className="font-display mt-4 text-lg font-semibold text-[var(--ink)] sm:text-xl">
-                      {ach.event}
-                    </h4>
-                    <p className="mt-0.5 font-mono text-[11px] text-[var(--ink-subtle)]">
-                      {ach.organizer}
-                    </p>
-                    <p className="mt-2.5 text-xs font-medium text-[var(--ink)] sm:text-sm">
-                      {ach.project}
-                    </p>
-                    <p className="mt-2 text-xs leading-relaxed text-[var(--ink-muted)] sm:text-sm">
-                      {ach.detail}
-                    </p>
-                  </div>
-
-                  {(ach.hasCertificate || ach.link) && (
-                    <div className="mt-4 border-t border-[var(--hairline)] pt-3.5">
-                      {ach.hasCertificate && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onOpenLightbox({
-                              src: "/images/zenix-bio-certificate.jpg",
-                              title:
-                                "1st Place Certificate — Zenix Bio Hackathon 01",
-                              caption:
-                                "Awarded 1st Place (₹17,500 First Prize) at Zenix Bio Hackathon 01 by Agilisium, World Trade Center, Chennai (Dec 2026).",
-                            })
-                          }
-                          className="inline-flex cursor-pointer items-center gap-1.5 font-mono text-xs font-medium text-[var(--ink)] underline-offset-4 hover:underline"
-                        >
-                          <ZoomIn className="h-3.5 w-3.5" />
-                          <span>View 1st Place Certificate</span>
-                        </button>
-                      )}
-                      {ach.link && (
-                        <a
-                          href={ach.link}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-[var(--ink)] underline-offset-4 hover:underline"
-                        >
-                          <span>View Verified ORCID Record</span>
-                          <ExternalLink className="h-3.5 w-3.5" />
-                        </a>
-                      )}
-                    </div>
-                  )}
-                </motion.article>
-              ))}
+                    {(ach.hasCertificate || ach.link || ach.gallery?.length) && (
+                      <div className="mt-4 flex flex-wrap items-center gap-5 border-t border-[var(--hairline)] pt-3.5">
+                        {ach.hasCertificate && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onOpenLightbox({
+                                src: "/images/zenix-bio-certificate.jpg",
+                                title:
+                                  "1st Place Certificate — Zenix Bio Hackathon 01",
+                                caption:
+                                  "Awarded 1st Place (₹17,500 First Prize) at Zenix Bio Hackathon 01 by Agilisium, Chennai (Dec 2026).",
+                              })
+                            }
+                            className="inline-flex cursor-pointer items-center gap-1.5 font-mono text-xs font-medium text-[var(--ink)] underline-offset-4 hover:underline"
+                          >
+                            <ZoomIn className="h-3.5 w-3.5" />
+                            <span>View 1st Place Certificate</span>
+                          </button>
+                        )}
+                        {ach.gallery && ach.gallery.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onOpenLightbox({
+                                src: ach.gallery![0].src,
+                                title: `${ach.event} · Agilisium Chennai`,
+                                caption: ach.gallery![0].caption,
+                                gallery: ach.gallery,
+                                initialIndex: 0,
+                              })
+                            }
+                            className="inline-flex cursor-pointer items-center gap-1.5 font-mono text-xs font-medium text-[var(--ink-muted)] underline-offset-4 hover:text-[var(--ink)] hover:underline"
+                          >
+                            <ImageIcon className="h-3.5 w-3.5" />
+                            <span>Open Full Event Gallery ({ach.gallery.length} Photos)</span>
+                          </button>
+                        )}
+                        {ach.link && (
+                          <a
+                            href={ach.link}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-[var(--ink)] underline-offset-4 hover:underline"
+                          >
+                            <span>View Verified ORCID Record</span>
+                            <ExternalLink className="h-3.5 w-3.5" />
+                          </a>
+                        )}
+                      </div>
+                    )}
+                  </motion.article>
+                );
+              })}
             </div>
           )}
         </div>
