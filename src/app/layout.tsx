@@ -1,41 +1,9 @@
 import type { Metadata } from "next";
-import {
-  Syne,
-  Plus_Jakarta_Sans,
-  IBM_Plex_Mono,
-  Instrument_Serif,
-} from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/Providers";
 
-const syne = Syne({
-  subsets: ["latin"],
-  variable: "--font-syne",
-  weight: ["500", "600", "700", "800"],
-  display: "swap",
-});
-
-const jakartaSans = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  variable: "--font-jakarta",
-  weight: ["400", "500", "600", "700"],
-  display: "swap",
-});
-
-const ibmMono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  variable: "--font-ibm-mono",
-  weight: ["400", "500", "600"],
-  display: "swap",
-});
-
-const instrumentSerif = Instrument_Serif({
-  subsets: ["latin"],
-  variable: "--font-instrument-serif",
-  weight: ["400"],
-  style: ["normal", "italic"],
-  display: "swap",
-});
+const GOOGLE_FONTS_STYLESHEET =
+  "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Syne:wght@500;600;700;800&display=swap";
 
 export const metadata: Metadata = {
   title: "G. Sham Kumar — Computational Biology & Bio-Systems",
@@ -64,11 +32,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="en"
-      suppressHydrationWarning
-      className={`${syne.variable} ${jakartaSans.variable} ${ibmMono.variable} ${instrumentSerif.variable}`}
-    >
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossOrigin="anonymous"
+        />
+        <link rel="stylesheet" href={GOOGLE_FONTS_STYLESHEET} />
+      </head>
       <body className="min-h-screen antialiased selection:bg-cyan-500/20">
         <Providers>{children}</Providers>
       </body>

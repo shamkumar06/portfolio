@@ -10,6 +10,10 @@
 }
 
 :root {
+  --font-syne: "Syne", ui-sans-serif, system-ui, sans-serif;
+  --font-jakarta: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-ibm-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-instrument-serif: "Instrument Serif", Georgia, serif;
   --canvas: #F6F5F2;
   --surface: #FFFFFF;
   --surface-subtle: #EFEDE8;
