@@ -655,25 +655,6 @@ export function MicroscopeTransition({
               selectedBond={activeBond}
               paused={!cellGpuActive}
             />
-
-            {/* White-to-White Seamless Background Dissolve at End of Clockwise 3D Bond Zoom */}
-            {isMilestones && activeBond && (
-              <>
-                <motion.div
-                  aria-hidden="true"
-                  style={{
-                    opacity: cellWhiteBloomOpacity,
-                    scale: cellWhiteBloomScale,
-                  }}
-                  className="pointer-events-none absolute inset-0 rounded-full bg-[radial-gradient(circle,var(--canvas)_30%,transparent_72%)]"
-                />
-                <motion.div
-                  aria-hidden="true"
-                  style={{ opacity: cellWhiteBloomOpacity }}
-                  className="pointer-events-none absolute inset-0 bg-[var(--canvas)]"
-                />
-              </>
-            )}
           </motion.div>
         </motion.div>
 

@@ -13,7 +13,6 @@ import {
 } from "framer-motion";
 import {
   ArrowLeft,
-  ArrowUp,
   Award,
   Briefcase,
   CheckCircle2,
@@ -39,6 +38,7 @@ import {
   ACADEMIC_JOURNEY,
   HACKATHONS_ACHIEVEMENTS,
   INTERNSHIPS_EXPERIENCE,
+  KERALA_IV_GALLERY,
   RESEARCH_DISCIPLINES,
   RESEARCH_PROJECTS,
   ZENIX_BIO_GALLERY,
@@ -48,6 +48,15 @@ import {
   type ResearchProject,
 } from "@/data/portfolio";
 import { DeviceMockup } from "./DeviceMockup";
+import dynamic from "next/dynamic";
+
+const AdventureMapExperience = dynamic(
+  () =>
+    import("./adventure-map/AdventureMapExperience").then(
+      (m) => m.AdventureMapExperience
+    ),
+  { ssr: false }
+);
 
 interface LightboxState {
   src: string;
@@ -126,7 +135,6 @@ export function MilestonesDnaInteractiveOverlay({
   stageRawProgress,
   activeBond,
   onSelectBond,
-  stageContainerRef,
   isActive,
 }: {
   cellProgress: MotionValue<number>;
@@ -136,7 +144,6 @@ export function MilestonesDnaInteractiveOverlay({
   stageContainerRef: React.RefObject<HTMLDivElement | null>;
   isActive: boolean;
 }) {
-  const reopenLockUntilRef = useRef<number>(0);
   const [bondsInteractive, setBondsInteractive] = useState(false);
   const [openTab, setOpenTab] = useState<MilestoneCategoryId | null>(null);
   const [activeDiscipline, setActiveDiscipline] = useState<
@@ -144,53 +151,25 @@ export function MilestonesDnaInteractiveOverlay({
   >("all");
   const [lightbox, setLightbox] = useState<LightboxState | null>(null);
 
-  const handleZoomOutToHub = useCallback(() => {
-    reopenLockUntilRef.current = Date.now() + 1400;
+  const handleCloseTab = useCallback(() => {
     setOpenTab(null);
-
-    const el = stageContainerRef.current;
-    if (el) {
-      const rect = el.getBoundingClientRect();
-      const stageTop = rect.top + window.scrollY;
-      const scrollable = Math.max(0, el.offsetHeight - window.innerHeight);
-      // Smoothly return to p = 0.64 (Vertical DNA + MILESTONES Hub frame)
-      window.scrollTo({
-        top: stageTop + scrollable * 0.64,
-        behavior: "smooth",
-      });
-    }
-    // Keep activeBond active briefly so the white veil & camera unwind smoothly together
-    setTimeout(() => {
-      onSelectBond(null);
-    }, 520);
-  }, [onSelectBond, stageContainerRef]);
+    onSelectBond(null);
+  }, [onSelectBond]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         if (lightbox) setLightbox(null);
-        else if (openTab) handleZoomOutToHub();
+        else if (openTab) handleCloseTab();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [lightbox, openTab, handleZoomOutToHub]);
+  }, [lightbox, openTab, handleCloseTab]);
 
   const handleSelectBond = (id: MilestoneCategoryId) => {
     onSelectBond(id);
-    // If user is already past peak hub scroll, settle cleanly at the DNA hub so they can scroll into the clockwise zoom
-    if (stageRawProgress.get() > 0.78 && stageContainerRef.current) {
-      const rect = stageContainerRef.current.getBoundingClientRect();
-      const stageTop = rect.top + window.scrollY;
-      const scrollable = Math.max(
-        0,
-        stageContainerRef.current.offsetHeight - window.innerHeight
-      );
-      window.scrollTo({
-        top: stageTop + scrollable * 0.62,
-        behavior: "smooth",
-      });
-    }
+    setOpenTab(id);
   };
 
   useEffect(() => {
@@ -200,27 +179,15 @@ export function MilestonesDnaInteractiveOverlay({
       return;
     }
     const sync = (val: number) => {
-      setBondsInteractive(val >= 0.45 && (activeBond ? val <= 0.85 : true));
-      if (val >= 0.91 && activeBond && Date.now() > reopenLockUntilRef.current) {
-        setOpenTab((prev) => prev ?? activeBond);
-      }
+      setBondsInteractive(val >= 0.42);
     };
     sync(stageRawProgress.get());
     const unsub = stageRawProgress.on("change", sync);
     return () => unsub();
-  }, [isActive, stageRawProgress, activeBond]);
+  }, [isActive, stageRawProgress]);
 
-  // Keep pills visible at DNA hub (cellProgress ~0.52); fade out as clockwise 3D zoom begins (0.56 -> 0.72)
-  const overlayOpacity = useTransform(
-    cellProgress,
-    [0.26, 0.42, 0.58, 0.74],
-    [0, 1, 1, activeBond ? 0 : 1]
-  );
-  const overlayScale = useTransform(
-    cellProgress,
-    [0.26, 0.42, 0.58, 0.74],
-    [0.94, 1, 1, activeBond ? 1.24 : 1]
-  );
+  const overlayOpacity = useTransform(cellProgress, [0.24, 0.42], [0, 1]);
+  const overlayScale = useTransform(cellProgress, [0.24, 0.42], [0.96, 1]);
 
   if (!isActive) return null;
 
@@ -228,33 +195,18 @@ export function MilestonesDnaInteractiveOverlay({
 
   return (
     <>
-      {/* Subtle Optical Microscope Circular Aperture Ring */}
-      <motion.div
-        aria-hidden="true"
-        style={{ opacity: overlayOpacity }}
-        className="pointer-events-none absolute inset-0 z-[22] flex items-center justify-center"
-      >
-        <div className="h-[min(90vw,82vh)] w-[min(90vw,82vh)] rounded-full border border-[var(--hairline-strong)]/60 shadow-[inset_0_0_90px_rgba(6,182,212,0.06)]" />
-      </motion.div>
-
-      {/* Heading — MILESTONES with (Click & Scroll) inside Architectural 3D Backdrop Shape */}
+      {/* Heading — MILESTONES */}
       <motion.div
         style={{ opacity: overlayOpacity }}
         className="pointer-events-none absolute top-5 left-1/2 z-[35] -translate-x-1/2 sm:top-7"
       >
-        <div className="relative inline-flex items-center justify-center">
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 translate-x-1.5 translate-y-1.5 rounded-2xl bg-[var(--ink)]/20 dark:bg-black/65"
-          />
-          <div className="relative rounded-2xl border border-[var(--hairline-strong)] bg-[var(--surface)]/92 px-6 py-2 text-center shadow-xl backdrop-blur-xl sm:px-8 sm:py-2.5">
-            <h2 className="font-display text-xl font-bold tracking-[0.2em] text-[var(--ink)] uppercase sm:text-3xl">
-              MILESTONES
-            </h2>
-            <p className="mt-0.5 font-mono text-[10px] tracking-[0.14em] text-[var(--ink-subtle)] sm:text-[11px]">
-              (Click &amp; Scroll)
-            </p>
-          </div>
+        <div className="relative rounded-2xl border border-[var(--hairline-strong)] bg-[var(--surface)]/92 px-6 py-2 text-center shadow-xl backdrop-blur-xl sm:px-8 sm:py-2.5">
+          <h2 className="font-display text-xl font-bold tracking-[0.2em] text-[var(--ink)] uppercase sm:text-3xl">
+            MILESTONES
+          </h2>
+          <p className="mt-0.5 font-mono text-[10px] tracking-[0.14em] text-[var(--ink-subtle)] sm:text-[11px]">
+            Select a section
+          </p>
         </div>
       </motion.div>
 
@@ -279,14 +231,10 @@ export function MilestonesDnaInteractiveOverlay({
             >
               <span
                 aria-hidden="true"
-                className={`absolute top-1/2 left-1/2 hidden -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[var(--canvas)] transition-transform duration-300 sm:block ${
-                  selected ? "h-5 w-5 scale-110" : "h-3.5 w-3.5"
-                }`}
+                className="absolute top-1/2 left-1/2 hidden h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[var(--canvas)] sm:block"
                 style={{
                   backgroundColor: node.accent,
-                  boxShadow: selected
-                    ? `0 0 24px ${node.accent}, 0 0 8px #ffffff`
-                    : `0 0 14px ${node.accent}`,
+                  boxShadow: `0 0 14px ${node.accent}`,
                 }}
               />
 
@@ -301,14 +249,14 @@ export function MilestonesDnaInteractiveOverlay({
               <button
                 type="button"
                 onClick={() => handleSelectBond(node.id)}
-                className={`pointer-events-auto absolute top-1/2 inline-flex -translate-y-1/2 cursor-pointer items-center gap-2.5 rounded-full border px-4 py-2.5 backdrop-blur-md transition-all duration-300 sm:px-5 ${
+                className={`pointer-events-auto absolute top-1/2 inline-flex -translate-y-1/2 cursor-pointer items-center gap-2.5 rounded-full border px-4 py-2.5 backdrop-blur-md transition-colors duration-200 sm:px-5 ${
                   isLeft
                     ? "left-3 sm:right-[76%] sm:left-auto sm:flex-row-reverse"
                     : "right-3 sm:right-auto sm:left-[76%]"
                 } ${
                   selected
-                    ? "scale-[1.07] border-[var(--ink)] bg-[var(--ink)] text-[var(--canvas)] shadow-2xl"
-                    : "border-[var(--hairline-strong)] bg-[var(--surface)]/85 text-[var(--ink)] shadow-lg hover:scale-[1.04] hover:border-[var(--ink)]"
+                    ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--canvas)] shadow-xl"
+                    : "border-[var(--hairline-strong)] bg-[var(--surface)]/90 text-[var(--ink)] shadow-lg hover:border-[var(--ink)] hover:bg-[var(--surface)]"
                 }`}
               >
                 <Icon
@@ -324,15 +272,19 @@ export function MilestonesDnaInteractiveOverlay({
         })}
       </motion.div>
 
-      {/* Exclusive Single-Milestone Tab Overlay -> Zooms Out to MILESTONES Hub at End of Scroll */}
+      {/* Clean Full-Screen Milestone Section Overlay */}
       <AnimatePresence>
         {openTab && (
           <ExclusiveMilestoneTabOverlay
             tabId={openTab}
+            onChangeTab={(nextTab) => {
+              onSelectBond(nextTab);
+              setOpenTab(nextTab);
+            }}
             activeDiscipline={activeDiscipline}
             onChangeDiscipline={setActiveDiscipline}
             onOpenLightbox={setLightbox}
-            onZoomOutToHub={handleZoomOutToHub}
+            onZoomOutToHub={handleCloseTab}
           />
         )}
       </AnimatePresence>
@@ -446,7 +398,8 @@ function LightboxModal({
                   src={displaySrc}
                   alt={displayCaption || lightbox.title}
                   fill
-                  sizes="(max-width: 1024px) 95vw, 900px"
+                  quality={100}
+                  sizes="(max-width: 1024px) 96vw, 1200px"
                   className="object-contain"
                 />
               )}
@@ -502,6 +455,617 @@ function LightboxModal({
         </motion.div>
       )}
     </AnimatePresence>
+  );
+}
+
+function MicroscopeSlideReel({
+  gallery,
+  organization,
+  onOpenLightbox,
+}: {
+  gallery: GalleryPhoto[];
+  organization: string;
+  onOpenLightbox: (img: LightboxState) => void;
+}) {
+  const prefersReduced = useReducedMotion();
+  const stageRef = useRef<HTMLDivElement>(null);
+  const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const pausedRef = useRef(false);
+  const offsetRef = useRef(0);
+
+  useEffect(() => {
+    if (prefersReduced) return;
+    let rafId = 0;
+    let lastTime = performance.now();
+
+    const tick = (now: number) => {
+      rafId = requestAnimationFrame(tick);
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      const stage = stageRef.current;
+      if (!stage) return;
+      const stageW = stage.clientWidth;
+      if (stageW <= 0) return;
+
+      const isCompact = stageW < 640;
+      const cardW = isCompact ? 268 : 386;
+      const stride = isCompact ? 264 : 374;
+      const totalW = gallery.length * stride;
+      const speed = isCompact ? 46 : 62;
+
+      if (!pausedRef.current) {
+        offsetRef.current = (offsetRef.current + speed * dt) % totalW;
+      }
+
+      const centerStage = stageW * 0.5;
+      const sigma = Math.max(150, stageW * 0.25);
+
+      for (let i = 0; i < gallery.length; i++) {
+        const el = itemRefs.current[i];
+        if (!el) continue;
+
+        let x = i * stride - offsetRef.current;
+        // Wrap smoothly around the infinite horizontal belt
+        while (x < -stride * 1.4) x += totalW;
+        while (x > totalW - stride * 1.4) x -= totalW;
+
+        const isVisible = x > -cardW * 1.3 && x < stageW + cardW * 0.35;
+        if (!isVisible) {
+          el.style.visibility = "hidden";
+          continue;
+        }
+
+        const itemCenter = x + cardW * 0.5;
+        const dist = itemCenter - centerStage;
+        // Scale up to 1.0x (never > 1.0x) so GPU rasterization stays razor-sharp
+        const lens = Math.exp(-Math.pow(dist / sigma, 2));
+        const scale = 0.68 + lens * 0.32;
+        const opacity = 0.72 + lens * 0.28;
+        const z = Math.round(10 + lens * 25);
+
+        el.style.visibility = "visible";
+        el.style.transform = `translate3d(${x.toFixed(2)}px, -50%, 0) scale(${scale.toFixed(4)})`;
+        el.style.opacity = opacity.toFixed(3);
+        el.style.zIndex = String(z);
+      }
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [gallery.length, prefersReduced]);
+
+  if (prefersReduced) {
+    return (
+      <div className="mt-5 flex gap-4 overflow-x-auto pb-2">
+        {gallery.map((photo, idx) => (
+          <button
+            key={photo.src}
+            type="button"
+            onClick={() =>
+              onOpenLightbox({
+                src: photo.src,
+                title: `${organization} · Wet-Lab Internship`,
+                caption: photo.caption,
+                gallery,
+                initialIndex: idx,
+              })
+            }
+            className="relative h-56 w-72 shrink-0 cursor-pointer overflow-hidden rounded-2xl border border-[var(--hairline-strong)] bg-white shadow-md"
+          >
+            <Image
+              src={photo.src}
+              alt={photo.caption}
+              fill
+              sizes="288px"
+              className={`object-cover ${photo.focus ?? "object-center"}`}
+            />
+          </button>
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      ref={stageRef}
+      onMouseEnter={() => {
+        pausedRef.current = true;
+      }}
+      onMouseLeave={() => {
+        pausedRef.current = false;
+      }}
+      onTouchStart={() => {
+        pausedRef.current = true;
+      }}
+      onTouchEnd={() => {
+        pausedRef.current = false;
+      }}
+      className="relative mt-5 h-[290px] w-full overflow-hidden rounded-3xl border border-[var(--hairline)] bg-[var(--surface-subtle)]/70 select-none sm:h-[370px]"
+    >
+      {/* Subtle Clean Center Optical Lens Ring (No Darkening Filters on Photos) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-1/2 left-1/2 z-[5] h-[250px] w-[250px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-emerald-500/25 sm:h-[330px] sm:w-[330px]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-1/2 left-1/2 z-[5] h-[285px] w-[285px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-cyan-500/20 sm:h-[365px] sm:w-[365px]"
+      />
+
+      {/* Live Right-to-Left Magnifying Photo Belt */}
+      {gallery.map((photo, idx) => (
+        <button
+          key={photo.src}
+          ref={(node) => {
+            itemRefs.current[idx] = node;
+          }}
+          type="button"
+          onClick={() =>
+            onOpenLightbox({
+              src: photo.src,
+              title: `${organization} · Wet-Lab Internship`,
+              caption: photo.caption,
+              gallery,
+              initialIndex: idx,
+            })
+          }
+          aria-label={`Inspect photo ${idx + 1}: ${photo.caption}`}
+          style={{
+            top: "50%",
+            left: 0,
+            visibility: "hidden",
+          }}
+          className="group absolute h-[206px] w-[268px] origin-center cursor-pointer overflow-hidden rounded-2xl border-2 border-white/85 bg-neutral-950 shadow-[0_18px_42px_-12px_rgba(0,0,0,0.38)] will-change-transform dark:border-white/25 sm:h-[290px] sm:w-[386px]"
+        >
+          {photo.portrait && (
+            <Image
+              src={photo.src}
+              alt=""
+              fill
+              aria-hidden="true"
+              quality={75}
+              sizes="180px"
+              className="scale-110 object-cover opacity-40 blur-xl"
+            />
+          )}
+          <Image
+            src={photo.src}
+            alt={photo.caption}
+            fill
+            quality={100}
+            sizes="(max-width: 640px) 600px, 840px"
+            className={`${
+              photo.portrait ? "object-contain" : "object-cover"
+            } brightness-[1.03] ${photo.focus ?? "object-center"}`}
+          />
+        </button>
+      ))}
+
+      {/* Soft Edge Fade Matching Card Surface (Never Dims Center Photos) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 left-0 z-40 w-10 bg-gradient-to-r from-[var(--surface)] via-[var(--surface)]/55 to-transparent sm:w-20"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 right-0 z-40 w-10 bg-gradient-to-l from-[var(--surface)] via-[var(--surface)]/55 to-transparent sm:w-20"
+      />
+    </div>
+  );
+}
+
+interface ExpeditionStop {
+  id: string;
+  tabLabel: string;
+  category: string;
+  name: string;
+  subtitle: string;
+  accent: string;
+  highlights: string[];
+  photoIndices: number[];
+}
+
+const KERALA_EXPEDITION_STOPS: ExpeditionStop[] = [
+  {
+    id: "rgcb",
+    tabLabel: "BRIC-RGCB",
+    category: "Cancer Biology & Molecular Diagnostics",
+    name: "Rajiv Gandhi Centre for Biotechnology (BRIC-RGCB)",
+    subtitle:
+      "Thiruvananthapuram, Kerala — translational cancer biology research, clinical screening workflows, and the Standard Operating Procedure (SOP) for a Multiplex Assay detecting ~21 HPV types in a single assay.",
+    accent: "#EC4899",
+    highlights: [
+      "Advanced Cancer Biology Research & Therapeutics",
+      "Translational Screening & Molecular Workflows",
+      "SOP: Multiplex Assay Detecting ~21 HPV Types",
+    ],
+    photoIndices: [0, 1, 2],
+  },
+  {
+    id: "jntbgri",
+    tabLabel: "JNTBGRI",
+    category: "Plant Biotechnology & Biodiversity",
+    name: "Jawaharlal Nehru Tropical Botanic Garden & Research Institute",
+    subtitle:
+      "Thiruvananthapuram, Kerala — hands-on exposure across Phytochemistry, Plant Molecular Biology, Plant Tissue Culture, Herbarium archives, and Tropical Botanic Garden conservation.",
+    accent: "#10B981",
+    highlights: [
+      "Phytochemistry & Plant Molecular Biology Labs",
+      "Plant Tissue Culture & In-Vitro Micropropagation",
+      "Herbarium Archives, Orchidarium & Plant Diversity",
+    ],
+    photoIndices: [11, 3, 4, 6, 5, 12, 13, 14],
+  },
+  {
+    id: "cmfri",
+    tabLabel: "CMFRI & Planetarium",
+    category: "Marine Biotechnology & Interdisciplinary Science",
+    name: "ICAR-CMFRI Vizhinjam & KSST Priyadarshini Planetarium",
+    subtitle:
+      "Thiruvananthapuram, Kerala — marine fisheries hatchery research paired with physics, mechanics, astronomy, and computing exhibits at KSST Museum and Priyadarshini Planetarium.",
+    accent: "#06B6D4",
+    highlights: [
+      "ICAR-CMFRI Vizhinjam Marine Hatchery Complex",
+      "KSST Museum & Priyadarshini Planetarium",
+      "Physics, Mechanics, Astronomy & Computing Exhibits",
+    ],
+    photoIndices: [9, 10, 7, 8],
+  },
+];
+
+const DECK_FAN_OFFSETS = [
+  { x: 0, y: 0, rotate: 0, scale: 1, opacity: 1 },
+  { x: 20, y: 8, rotate: 4.5, scale: 0.94, opacity: 0.92 },
+  { x: -18, y: 15, rotate: -4.2, scale: 0.89, opacity: 0.82 },
+  { x: 28, y: 21, rotate: 7.5, scale: 0.84, opacity: 0.68 },
+];
+
+function KeralaExpeditionShowcase({
+  gallery,
+  onOpenLightbox,
+}: {
+  gallery: GalleryPhoto[];
+  onOpenLightbox: (img: LightboxState) => void;
+}) {
+  const prefersReduced = useReducedMotion();
+  const [stopIdx, setStopIdx] = useState(0);
+  const [deckPos, setDeckPos] = useState(0);
+
+  const activeStop = KERALA_EXPEDITION_STOPS[stopIdx] ?? KERALA_EXPEDITION_STOPS[0];
+  const stopPhotos = activeStop.photoIndices
+    .map((globalIdx) => ({
+      globalIdx,
+      photo: gallery[globalIdx],
+    }))
+    .filter((item): item is { globalIdx: number; photo: GalleryPhoto } =>
+      Boolean(item.photo)
+    );
+
+  const count = stopPhotos.length;
+  const safeDeckPos = count > 0 ? deckPos % count : 0;
+
+  const advanceDeck = (delta = 1) => {
+    if (count <= 1) return;
+    setDeckPos((prev) => (prev + delta + count) % count);
+  };
+
+  const selectStop = (nextIdx: number) => {
+    setStopIdx(nextIdx);
+    setDeckPos(0);
+  };
+
+  const activeEntry = stopPhotos[safeDeckPos];
+
+  // Build visible 4-card stack from front (depth 0) to back (depth 3)
+  const visibleLayers = Array.from(
+    { length: Math.min(4, count) },
+    (_, depth) => {
+      const idx = (safeDeckPos + depth) % count;
+      return {
+        depth,
+        idx,
+        ...stopPhotos[idx],
+      };
+    }
+  ).reverse(); // Render back-to-front so front card sits cleanly on top
+
+  return (
+    <div className="editorial-card relative mt-12 overflow-hidden p-5 sm:p-8">
+      {/* Subtle Top Expedition Accent Line */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[3px] transition-colors duration-500"
+        style={{
+          background: `linear-gradient(90deg, ${activeStop.accent}, #06B6D4, #10B981)`,
+        }}
+      />
+
+      {/* Header + Single-Row Institutional Tab Bar */}
+      <div className="flex flex-col justify-between gap-4 border-b border-[var(--hairline)] pb-5 md:flex-row md:items-end">
+        <div>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 font-mono text-[10.5px] font-semibold text-emerald-700 dark:text-emerald-300">
+            <span>Kerala Industrial Visit · Thiruvananthapuram · Aug 2026</span>
+          </span>
+          <h4 className="font-display mt-3 text-xl font-bold tracking-tight text-[var(--ink)] sm:text-2xl">
+            Research &amp; Botanical Field Expedition
+          </h4>
+        </div>
+
+        {/* Clean Single-Row Institutional Segmented Switcher */}
+        <div className="inline-flex max-w-full shrink-0 flex-nowrap items-center gap-1 overflow-x-auto rounded-full border border-[var(--hairline)] bg-[var(--surface-subtle)] p-1">
+          {KERALA_EXPEDITION_STOPS.map((stop, idx) => {
+            const selected = idx === stopIdx;
+            return (
+              <button
+                key={stop.id}
+                type="button"
+                onClick={() => selectStop(idx)}
+                className={`shrink-0 cursor-pointer rounded-full px-3.5 py-1.5 font-mono text-[11px] font-medium whitespace-nowrap transition-all duration-200 ${
+                  selected
+                    ? "bg-[var(--ink)] text-[var(--canvas)] shadow-sm"
+                    : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                }`}
+              >
+                {stop.tabLabel}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Main Split Stage: Left Interactive 3D Fanned Card Deck | Right Stop Journal & Contact Sheet */}
+      <div className="mt-6 grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
+        {/* Left: Draggable / Clickable 3D Fanned Field Deck (7 cols) */}
+        <div className="relative lg:col-span-7">
+          <motion.div
+            initial={prefersReduced ? false : { opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.2 }}
+            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+            className="relative flex h-[320px] w-full items-center justify-center rounded-3xl border border-[var(--hairline)] bg-[var(--surface-subtle)]/75 px-6 py-5 sm:h-[400px]"
+          >
+            {/* Subtle Botanical / Coordinate Contour Watermark */}
+            <svg
+              viewBox="0 0 500 360"
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 h-full w-full opacity-35"
+            >
+              <circle
+                cx="250"
+                cy="180"
+                r="140"
+                fill="none"
+                stroke={activeStop.accent}
+                strokeOpacity="0.22"
+                strokeDasharray="6 8"
+              />
+              <circle
+                cx="250"
+                cy="180"
+                r="205"
+                fill="none"
+                stroke="currentColor"
+                strokeOpacity="0.08"
+                strokeDasharray="4 10"
+              />
+            </svg>
+
+            {/* 3D Fanned Interactive Cards */}
+            <div className="relative h-[250px] w-full max-w-[430px] sm:h-[320px] sm:max-w-[500px]">
+              {visibleLayers.map((layer) => {
+                const fan = DECK_FAN_OFFSETS[layer.depth] ?? DECK_FAN_OFFSETS[3];
+                const isFront = layer.depth === 0;
+
+                return (
+                  <motion.div
+                    key={`${activeStop.id}-${layer.photo.src}`}
+                    drag={isFront && !prefersReduced ? "x" : false}
+                    dragConstraints={{ left: 0, right: 0 }}
+                    dragElastic={0.6}
+                    onDragEnd={(_, info) => {
+                      if (info.offset.x < -65 || info.velocity.x < -320) {
+                        advanceDeck(1);
+                      } else if (info.offset.x > 65 || info.velocity.x > 320) {
+                        advanceDeck(-1);
+                      }
+                    }}
+                    animate={{
+                      x: fan.x,
+                      y: fan.y,
+                      rotate: fan.rotate,
+                      scale: fan.scale,
+                      opacity: fan.opacity,
+                    }}
+                    whileHover={
+                      isFront && !prefersReduced ? { y: -4 } : undefined
+                    }
+                    whileDrag={isFront ? { cursor: "grabbing" } : undefined}
+                    transition={{
+                      type: "spring",
+                      stiffness: 235,
+                      damping: 24,
+                      mass: 0.72,
+                    }}
+                    onClick={() => {
+                      if (isFront) advanceDeck(1);
+                      else setDeckPos(layer.idx);
+                    }}
+                    style={{
+                      zIndex: 20 - layer.depth * 4,
+                    }}
+                    className={`absolute inset-0 overflow-hidden rounded-2xl border-[3px] border-white bg-neutral-950 shadow-[0_22px_48px_-14px_rgba(0,0,0,0.34)] dark:border-neutral-800 ${
+                      isFront ? "cursor-grab" : "cursor-pointer"
+                    }`}
+                  >
+                    {layer.photo.portrait && (
+                      <Image
+                        src={layer.photo.src}
+                        alt=""
+                        fill
+                        aria-hidden="true"
+                        quality={75}
+                        sizes="200px"
+                        className="pointer-events-none scale-110 object-cover opacity-45 blur-xl select-none"
+                      />
+                    )}
+                    <Image
+                      src={layer.photo.src}
+                      alt={layer.photo.caption}
+                      fill
+                      quality={100}
+                      draggable={false}
+                      sizes="(max-width: 768px) 95vw, 960px"
+                      className={`pointer-events-none ${
+                        layer.photo.portrait ? "object-contain" : "object-cover"
+                      } brightness-[1.03] select-none ${
+                        layer.photo.focus ?? "object-center"
+                      }`}
+                    />
+
+                    {/* Crisp Fullscreen Lightbox Trigger on Front Card */}
+                    {isFront && (
+                      <button
+                        type="button"
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onOpenLightbox({
+                            src: layer.photo.src,
+                            title: `Kerala Industrial Visit · ${activeStop.name}`,
+                            caption: layer.photo.caption,
+                            gallery,
+                            initialIndex: layer.globalIdx,
+                          });
+                        }}
+                        aria-label="Open full-resolution photo"
+                        className="absolute top-3 right-3 z-20 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/30 bg-black/60 text-white shadow-md backdrop-blur-sm transition-transform hover:scale-110"
+                      >
+                        <ZoomIn className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </motion.div>
+                );
+              })}
+            </div>
+          </motion.div>
+
+          {/* Clean Caption & Compact Card Counter Under Deck */}
+          {activeEntry && (
+            <div className="mt-3 flex items-center justify-between gap-3 px-1">
+              <p className="line-clamp-1 text-xs font-medium text-[var(--ink-muted)] sm:text-sm">
+                {activeEntry.photo.caption}
+              </p>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => advanceDeck(-1)}
+                  aria-label="Previous expedition card"
+                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-[var(--hairline-strong)] bg-[var(--surface)] text-[var(--ink)] transition-colors hover:border-[var(--ink)]"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                </button>
+                <span className="font-mono text-[11px] font-semibold text-[var(--ink-subtle)]">
+                  {safeDeckPos + 1}/{count}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => advanceDeck(1)}
+                  aria-label="Next expedition card"
+                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-[var(--hairline-strong)] bg-[var(--surface)] text-[var(--ink)] transition-colors hover:border-[var(--ink)]"
+                >
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Right: Stop Field Journal + Contact Sheet Selector (5 cols) */}
+        <div className="flex flex-col justify-between gap-5 lg:col-span-5">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeStop.id}
+              initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+            >
+              <span
+                className="inline-flex items-center gap-1.5 font-mono text-[10.5px] font-semibold tracking-wider uppercase"
+                style={{ color: activeStop.accent }}
+              >
+                <span>{activeStop.category}</span>
+              </span>
+              <h5 className="font-display mt-1 text-lg font-bold text-[var(--ink)] sm:text-xl">
+                {activeStop.name}
+              </h5>
+              <p className="mt-2 text-xs leading-relaxed text-[var(--ink-muted)] sm:text-sm">
+                {activeStop.subtitle}
+              </p>
+
+              <ul className="mt-3.5 space-y-2">
+                {activeStop.highlights.map((hl) => (
+                  <li
+                    key={hl}
+                    className="flex items-start gap-2 text-xs font-medium text-[var(--ink)]"
+                  >
+                    <CheckCircle2
+                      className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                      style={{ color: activeStop.accent }}
+                    />
+                    <span>{hl}</span>
+                  </li>
+                ))}
+              </ul>
+            </motion.div>
+          </AnimatePresence>
+
+          {/* Interactive Contact Sheet Thumbnails for the Active Stop */}
+          <div
+            className={`grid gap-2 border-t border-[var(--hairline)] pt-4 ${
+              count === 3 ? "grid-cols-3" : "grid-cols-4"
+            }`}
+          >
+            {stopPhotos.map((entry, idx) => {
+              const isSelected = idx === safeDeckPos;
+              return (
+                <button
+                  key={entry.photo.src}
+                  type="button"
+                  onClick={() => setDeckPos(idx)}
+                  aria-label={`Bring photo ${idx + 1} to front`}
+                  style={
+                    isSelected
+                      ? {
+                          borderColor: activeStop.accent,
+                          boxShadow: `0 0 0 2px ${activeStop.accent}44`,
+                        }
+                      : undefined
+                  }
+                  className={`relative aspect-[4/3] w-full cursor-pointer overflow-hidden rounded-xl border bg-[var(--surface-subtle)] transition-transform duration-200 ${
+                    isSelected
+                      ? "scale-[1.03]"
+                      : "border-[var(--hairline)] opacity-75 hover:scale-[1.02] hover:opacity-100"
+                  }`}
+                >
+                  <Image
+                    src={entry.photo.src}
+                    alt={entry.photo.caption}
+                    fill
+                    quality={85}
+                    sizes="280px"
+                    className={`object-cover brightness-[1.03] ${
+                      entry.photo.focus ?? "object-center"
+                    }`}
+                  />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -989,8 +1553,9 @@ function HackathonGalleryShowcase({
                     src={photo.src}
                     alt={photo.caption}
                     fill
-                    sizes="240px"
-                    className={`object-cover transition-transform duration-500 ease-out group-hover:scale-108 ${
+                    quality={100}
+                    sizes="480px"
+                    className={`object-cover transition-transform duration-500 ease-out group-hover:scale-105 ${
                       photo.focus ?? "object-center"
                     }`}
                   />
@@ -1588,38 +2153,12 @@ function ProjectCard({
 
   return (
     <motion.article
-      layout
-      initial={
-        prefersReduced
-          ? false
-          : {
-              opacity: 0,
-              scale: 0.42,
-              y: 44,
-              borderRadius: "9999px",
-            }
-      }
-      animate={{
-        opacity: 1,
-        scale: 1,
-        y: 0,
-        borderRadius: "26px",
-      }}
-      exit={
-        prefersReduced
-          ? { opacity: 0 }
-          : {
-              opacity: 0,
-              scale: 0.45,
-              borderRadius: "9999px",
-            }
-      }
+      initial={prefersReduced ? false : { opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
       transition={{
-        type: "spring",
-        stiffness: 260,
-        damping: 19,
-        mass: 0.68,
-        delay: 0.08 + index * 0.075,
+        duration: 0.3,
+        delay: Math.min(0.18, index * 0.045),
+        ease: [0.16, 1, 0.3, 1],
       }}
       className="editorial-card overflow-hidden p-6 sm:p-8"
     >
@@ -1716,76 +2255,6 @@ function ProjectCard({
   );
 }
 
-const BUBBLE_SHARDS = [
-  { angle: -155, dist: 230, size: 18, delay: 0.02 },
-  { angle: -115, dist: 270, size: 12, delay: 0.05 },
-  { angle: -70, dist: 240, size: 22, delay: 0.01 },
-  { angle: -30, dist: 290, size: 14, delay: 0.04 },
-  { angle: 15, dist: 260, size: 20, delay: 0.03 },
-  { angle: 55, dist: 235, size: 15, delay: 0.06 },
-  { angle: 105, dist: 275, size: 19, delay: 0.02 },
-  { angle: 145, dist: 245, size: 13, delay: 0.05 },
-  { angle: 175, dist: 210, size: 16, delay: 0.04 },
-  { angle: -5, dist: 195, size: 11, delay: 0.03 },
-];
-
-function BubbleBurstStage({ accent, burstKey }: { accent: string; burstKey: string }) {
-  const prefersReduced = useReducedMotion();
-  if (prefersReduced) return null;
-
-  return (
-    <div
-      key={burstKey}
-      aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-[78] flex items-center justify-center overflow-hidden"
-    >
-      {/* Primary Expanding Shattered Bubble Rim */}
-      <motion.div
-        initial={{ scale: 0.18, opacity: 0.9, borderWidth: "6px" }}
-        animate={{ scale: 2.7, opacity: 0, borderWidth: "1px" }}
-        transition={{ duration: 0.62, ease: [0.16, 1, 0.3, 1] }}
-        style={{ borderColor: accent }}
-        className="h-44 w-44 rounded-full border-solid shadow-[0_0_40px_rgba(255,255,255,0.2)]"
-      />
-      {/* Secondary Inner Liquid Ring */}
-      <motion.div
-        initial={{ scale: 0.08, opacity: 0.75 }}
-        animate={{ scale: 2.1, opacity: 0 }}
-        transition={{ duration: 0.52, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
-        style={{
-          background: `radial-gradient(circle, transparent 58%, ${accent}33 78%, transparent 100%)`,
-        }}
-        className="absolute h-52 w-52 rounded-full"
-      />
-      {/* Broken Bubble Droplets Scattering Outward */}
-      {BUBBLE_SHARDS.map((shard, idx) => {
-        const rad = (shard.angle * Math.PI) / 180;
-        const tx = Math.cos(rad) * shard.dist;
-        const ty = Math.sin(rad) * shard.dist;
-        return (
-          <motion.span
-            key={idx}
-            initial={{ x: 0, y: 0, scale: 1.15, opacity: 0.95 }}
-            animate={{ x: tx, y: ty, scale: 0.1, opacity: 0 }}
-            transition={{
-              duration: 0.58,
-              delay: shard.delay,
-              ease: [0.16, 1, 0.3, 1],
-            }}
-            style={{
-              width: shard.size,
-              height: shard.size,
-              borderColor: accent,
-              background: `radial-gradient(circle at 30% 30%, #ffffffcc, ${accent}55)`,
-            }}
-            className="absolute rounded-full border shadow-sm"
-          />
-        );
-      })}
-    </div>
-  );
-}
-
 const ACADEMIC_IRREGULAR_SHAPES = [
   {
     id: "acad-clip-0",
@@ -1853,9 +2322,9 @@ function IndustrialRouteVectorCard({
   prefersReduced: boolean | null;
 }) {
   const hubs = [
-    { x: 75, y: 155, label: "Chennai", sub: "Eppendorf · Nagalkeni STP", color: "#06B6D4" },
-    { x: 195, y: 95, label: "Hosur", sub: "Sankar Biotech", color: "#10B981" },
-    { x: 315, y: 148, label: "Mysore", sub: "CFTRI · Murntoiye", color: "#8B5CF6" },
+    { x: 64, y: 152, label: "Trivandrum", sub: "BRIC-RGCB · JNTBGRI", color: "#EC4899" },
+    { x: 205, y: 138, label: "Hosur", sub: "MASS Biotech", color: "#10B981" },
+    { x: 326, y: 98, label: "Chennai", sub: "Nagalkeni STP", color: "#06B6D4" },
   ];
 
   return (
@@ -1897,7 +2366,7 @@ function IndustrialRouteVectorCard({
             Field Expedition Topology
           </span>
           <span className="rounded-full border border-[var(--hairline-strong)] bg-[var(--surface-subtle)] px-2.5 py-0.5 font-mono text-[9.5px] text-[var(--ink-muted)]">
-            South India · 3 Hubs
+            South India · 4 Hubs
           </span>
         </div>
 
@@ -2041,11 +2510,11 @@ function IndustrialRouteVectorCard({
 }
 
 /**
- * Dedicated Exclusive Milestone Tab View — Displays ONLY the Selected Milestone
- * bursting newly out of a shattered bubble animation, and smoothly Zooms Out back to Hub on scroll end.
+ * Dedicated Clean Milestone Section View
  */
 function ExclusiveMilestoneTabOverlay({
   tabId,
+  onChangeTab,
   activeDiscipline,
   onChangeDiscipline,
   onOpenLightbox,
@@ -2054,6 +2523,7 @@ function ExclusiveMilestoneTabOverlay({
   lightweightMobile = false,
 }: {
   tabId: MilestoneCategoryId;
+  onChangeTab?: (tab: MilestoneCategoryId) => void;
   activeDiscipline: "all" | ResearchDiscipline;
   onChangeDiscipline: (d: "all" | ResearchDiscipline) => void;
   onOpenLightbox: (img: LightboxState) => void;
@@ -2064,8 +2534,6 @@ function ExclusiveMilestoneTabOverlay({
   const prefersReduced = useReducedMotion();
   const lowMotion = Boolean(prefersReduced) || lightweightMobile;
   const scrollBoxRef = useRef<HTMLDivElement>(null);
-  const exitTriggeredRef = useRef(false);
-  const exitProgressMV = useMotionValue(0);
   const timelineRawMV = useMotionValue(0.12);
   const timelineSpring = useSpring(timelineRawMV, {
     stiffness: 140,
@@ -2075,10 +2543,6 @@ function ExclusiveMilestoneTabOverlay({
   const timelinePulseTop = useTransform(timelineSpring, [0, 1], ["6%", "95%"]);
   const vectorBackdropRotate = useTransform(timelineSpring, [0, 1], [0, 65]);
 
-  const tabScale = useTransform(exitProgressMV, [0, 1], [1, 0.86]);
-  const tabOpacity = useTransform(exitProgressMV, [0, 1], [1, 0]);
-  const barScaleX = useTransform(exitProgressMV, [0, 1], [0.08, 1]);
-
   const meta =
     DNA_MILESTONE_NODES.find((n) => n.id === tabId) ?? DNA_MILESTONE_NODES[0];
   const filteredProjects =
@@ -2086,38 +2550,13 @@ function ExclusiveMilestoneTabOverlay({
       ? RESEARCH_PROJECTS
       : RESEARCH_PROJECTS.filter((p) => p.discipline === activeDiscipline);
 
-  const bubbleCardInitial = lowMotion
-    ? prefersReduced
-      ? false
-      : { opacity: 0, y: 18 }
-    : {
-        opacity: 0,
-        scale: 0.38,
-        y: 38,
-        borderRadius: "9999px",
-      };
-  const bubbleCardAnimate = lowMotion
-    ? { opacity: 1, y: 0 }
-    : {
-        opacity: 1,
-        scale: 1,
-        y: 0,
-        borderRadius: "24px",
-      };
-  const bubbleCardTransition = (idx: number) =>
-    lowMotion
-      ? {
-          duration: 0.32,
-          delay: Math.min(0.2, idx * 0.045),
-          ease: [0.16, 1, 0.3, 1] as const,
-        }
-      : {
-          type: "spring" as const,
-          stiffness: 270,
-          damping: 18,
-          mass: 0.68,
-          delay: 0.08 + idx * 0.075,
-        };
+  const bubbleCardInitial = prefersReduced ? false : { opacity: 0, y: 16 };
+  const bubbleCardAnimate = { opacity: 1, y: 0 };
+  const bubbleCardTransition = (idx: number) => ({
+    duration: 0.3,
+    delay: Math.min(0.18, idx * 0.045),
+    ease: [0.16, 1, 0.3, 1] as const,
+  });
 
   // Lock background page scroll ONLY in full-screen desktop overlay mode
   useEffect(() => {
@@ -2130,16 +2569,14 @@ function ExclusiveMilestoneTabOverlay({
     if (scrollBoxRef.current) {
       scrollBoxRef.current.scrollTop = 0;
     }
-    exitTriggeredRef.current = false;
-    exitProgressMV.set(0);
     timelineRawMV.set(0.12);
 
     return () => {
       document.body.style.overflow = prevOverflow;
     };
-  }, [tabId, inlineMode, exitProgressMV, timelineRawMV]);
+  }, [tabId, inlineMode, timelineRawMV]);
 
-  // Monitor scroll inside the exclusive Tab -> Drive moving Timeline + Zoom Out at bottom
+  // Track scroll progress smoothly for the Academics timeline spine
   const handleTabScroll = () => {
     if (inlineMode) return;
     const el = scrollBoxRef.current;
@@ -2148,24 +2585,9 @@ function ExclusiveMilestoneTabOverlay({
     const maxScroll = Math.max(1, el.scrollHeight - el.clientHeight);
     const ratioTimeline = Math.min(
       1,
-      Math.max(0.12, 0.12 + (el.scrollTop / Math.max(1, maxScroll - 220)) * 0.88)
+      Math.max(0.12, 0.12 + (el.scrollTop / maxScroll) * 0.88)
     );
     timelineRawMV.set(ratioTimeline);
-
-    if (exitTriggeredRef.current) return;
-    const distFromBottom = maxScroll - el.scrollTop;
-    const zoneHeight = 190;
-
-    if (distFromBottom <= zoneHeight) {
-      const ratio = Math.min(1, Math.max(0, 1 - distFromBottom / zoneHeight));
-      exitProgressMV.set(ratio);
-      if (ratio >= 0.92) {
-        exitTriggeredRef.current = true;
-        onZoomOutToHub();
-      }
-    } else {
-      exitProgressMV.set(0);
-    }
   };
 
   return (
@@ -2173,50 +2595,26 @@ function ExclusiveMilestoneTabOverlay({
       ref={scrollBoxRef}
       data-lenis-prevent={inlineMode ? undefined : true}
       onScroll={inlineMode ? undefined : handleTabScroll}
-      initial={
-        inlineMode
-          ? prefersReduced
-            ? false
-            : { opacity: 0, y: 12 }
-          : prefersReduced
-            ? { opacity: 0 }
-            : { opacity: 0, scale: 0.84, borderRadius: "9999px" }
-      }
-      animate={inlineMode ? { opacity: 1, y: 0 } : { opacity: 1, scale: 1, borderRadius: "0px" }}
-      exit={
-        inlineMode
-          ? { opacity: 0 }
-          : prefersReduced
-            ? { opacity: 0 }
-            : { opacity: 0, scale: 0.86 }
-      }
-      transition={{ duration: inlineMode ? 0.28 : 0.42, ease: [0.16, 1, 0.3, 1] }}
+      initial={prefersReduced ? false : { opacity: 0, y: inlineMode ? 10 : 18 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
       className={
         inlineMode
           ? "relative w-full"
           : "fixed inset-0 z-[75] overflow-y-auto bg-[var(--canvas)]"
       }
     >
-      {!inlineMode && !lowMotion && (
-        <BubbleBurstStage accent={meta.accent} burstKey={`${tabId}-burst`} />
-      )}
-
-      <motion.div
-        style={inlineMode ? undefined : { scale: tabScale, opacity: tabOpacity }}
+      <div
         className={
           inlineMode
             ? "mx-auto max-w-6xl px-1 pt-2 pb-6"
-            : "mx-auto flex min-h-[calc(100svh+240px)] max-w-6xl flex-col justify-between px-5 pt-6 pb-10 will-change-transform sm:px-8 sm:pt-10"
+            : "mx-auto max-w-6xl px-5 pt-6 pb-16 sm:px-8 sm:pt-10"
         }
       >
         <div>
-          {/* Exclusive Header — Pops Cleanly From Bubble Burst */}
-          <motion.div
-            initial={prefersReduced ? false : { opacity: 0, y: -12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-            className="mb-8 flex items-center justify-between gap-4 border-b border-[var(--hairline)] pb-5"
-          >
+          {/* Clean Header with Quick Tab Switcher & Back Button */}
+          <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-[var(--hairline)] pb-5">
             <div className="flex items-center gap-3">
               <span
                 className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--hairline-strong)] shadow-sm"
@@ -2230,16 +2628,40 @@ function ExclusiveMilestoneTabOverlay({
             </div>
 
             {!inlineMode && (
-              <button
-                type="button"
-                onClick={onZoomOutToHub}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--hairline-strong)] bg-[var(--surface)] px-4 py-2 font-mono text-xs font-medium text-[var(--ink)] shadow-sm transition-colors hover:border-[var(--ink)]"
-              >
-                <ArrowUp className="h-3.5 w-3.5" />
-                <span>MILESTONES</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                {onChangeTab && (
+                  <div className="hidden items-center gap-1 rounded-full border border-[var(--hairline)] bg-[var(--surface-subtle)] p-1 lg:flex">
+                    {DNA_MILESTONE_NODES.map((node) => {
+                      const active = node.id === tabId;
+                      return (
+                        <button
+                          key={node.id}
+                          type="button"
+                          onClick={() => onChangeTab(node.id)}
+                          className={`cursor-pointer rounded-full px-3 py-1 font-mono text-[10.5px] font-medium tracking-wider uppercase transition-colors ${
+                            active
+                              ? "bg-[var(--ink)] text-[var(--canvas)]"
+                              : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                          }`}
+                        >
+                          {node.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={onZoomOutToHub}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--hairline-strong)] bg-[var(--surface)] px-4 py-2 font-mono text-xs font-medium text-[var(--ink)] shadow-sm transition-colors hover:border-[var(--ink)]"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  <span>MILESTONES</span>
+                </button>
+              </div>
             )}
-          </motion.div>
+          </div>
 
           {/* Strict Single-Milestone Content — Split Alternating Photo / Details Moving Timeline for ACADEMICS */}
           {tabId === "academic" && (
@@ -2361,7 +2783,9 @@ function ExclusiveMilestoneTabOverlay({
                 )}
 
                 <div className="space-y-10 sm:space-y-14">
-                  {ACADEMIC_JOURNEY.map((item, idx) => {
+                  {ACADEMIC_JOURNEY.filter(
+                    (entry) => entry.id !== "industrial-exposure"
+                  ).map((item, idx) => {
                     const imageOnLeft = idx % 2 === 0;
                     const shape =
                       ACADEMIC_IRREGULAR_SHAPES[
@@ -2620,23 +3044,17 @@ function ExclusiveMilestoneTabOverlay({
                             ? false
                             : {
                                 opacity: 0,
-                                x: imageOnLeft ? 40 : -40,
-                                scale: 0.88,
-                                borderRadius: "9999px",
+                                y: 18,
                               }
                         }
                         whileInView={{
                           opacity: 1,
-                          x: 0,
-                          scale: 1,
-                          borderRadius: "24px",
+                          y: 0,
                         }}
                         viewport={{ once: true, amount: 0.2 }}
                         transition={{
-                          type: "spring",
-                          stiffness: 250,
-                          damping: 20,
-                          delay: 0.1,
+                          duration: 0.36,
+                          ease: [0.16, 1, 0.3, 1],
                         }}
                         className="editorial-card relative flex flex-col justify-between overflow-hidden p-5 sm:p-6"
                       >
@@ -2806,18 +3224,16 @@ function ExclusiveMilestoneTabOverlay({
                 })}
               </div>
 
-              <AnimatePresence mode="popLayout">
-                <div className="space-y-6">
-                  {filteredProjects.map((project, idx) => (
-                    <ProjectCard
-                      key={project.id}
-                      project={project}
-                      index={idx}
-                      onOpenLightbox={onOpenLightbox}
-                    />
-                  ))}
-                </div>
-              </AnimatePresence>
+              <div className="space-y-6">
+                {filteredProjects.map((project, idx) => (
+                  <ProjectCard
+                    key={project.id}
+                    project={project}
+                    index={idx}
+                    onOpenLightbox={onOpenLightbox}
+                  />
+                ))}
+              </div>
             </>
           )}
 
@@ -2830,7 +3246,9 @@ function ExclusiveMilestoneTabOverlay({
                   animate={bubbleCardAnimate}
                   transition={bubbleCardTransition(idx)}
                   className={`editorial-card relative flex flex-col justify-between overflow-hidden p-6 ${
-                    exp.video || exp.image ? "md:col-span-2" : ""
+                    exp.video || exp.image || exp.gallery?.length || exp.id === "yantramanav-ops"
+                      ? "md:col-span-2"
+                      : ""
                   }`}
                 >
                   {(exp.video || exp.image) && (
@@ -2882,6 +3300,14 @@ function ExclusiveMilestoneTabOverlay({
                           {exp.summary}
                         </p>
                       </div>
+
+                      {exp.gallery && exp.gallery.length > 0 && (
+                        <MicroscopeSlideReel
+                          gallery={exp.gallery}
+                          organization={exp.organization}
+                          onOpenLightbox={onOpenLightbox}
+                        />
+                      )}
 
                       {exp.image && (
                         <motion.button
@@ -3153,22 +3579,15 @@ function ExclusiveMilestoneTabOverlay({
             </div>
           )}
         </div>
+      </div>
 
-        {/* Bottom End-of-Scroll Zoom-Out Zone (Full-Screen Desktop Overlay Only) */}
-        {!inlineMode && (
-          <div className="mt-16 flex flex-col items-center justify-center pt-16 pb-12 text-center">
-            <div className="h-1 w-40 overflow-hidden rounded-full bg-[var(--hairline-strong)]">
-              <motion.div
-                style={{ scaleX: barScaleX, transformOrigin: "left", backgroundColor: meta.accent }}
-                className="h-full w-full rounded-full"
-              />
-            </div>
-            <p className="mt-3 font-mono text-[11px] tracking-[0.18em] text-[var(--ink-subtle)] uppercase">
-              Scroll End · Zoom Out to Milestones
-            </p>
-          </div>
-        )}
-      </motion.div>
+      {/* Full-Screen Scroll-Driven 3D Storybook South India Map at the End of Academic Journey */}
+      {tabId === "academic" && (
+        <AdventureMapExperience
+          scrollContainerRef={inlineMode ? undefined : scrollBoxRef}
+          mobileMode={lightweightMobile}
+        />
+      )}
     </motion.div>
   );
 }

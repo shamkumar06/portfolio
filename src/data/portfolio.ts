@@ -55,6 +55,13 @@ export const RESEARCH_DISCIPLINES: ResearchDiscipline[] = [
   "Artificial Intelligence & Machine Learning",
 ];
 
+export interface GalleryPhoto {
+  src: string;
+  caption: string;
+  focus?: string;
+  portrait?: boolean;
+}
+
 export interface AcademicEntry {
   id: string;
   period: string;
@@ -68,7 +75,101 @@ export interface AcademicEntry {
   image?: string;
   imageFocus?: string;
   logo?: string;
+  gallery?: GalleryPhoto[];
+  galleryTitle?: string;
+  gallerySubtitle?: string;
 }
+
+export const KERALA_IV_GALLERY: GalleryPhoto[] = [
+  {
+    src: "/images/kerala-iv/01-rgcb-entrance.jpg",
+    caption:
+      "Rajiv Gandhi Centre for Biotechnology (BRIC-RGCB), Thiruvananthapuram, Kerala",
+    focus: "object-center",
+  },
+  {
+    src: "/images/kerala-iv/02-rgcb-cancer-lab-briefing.jpg",
+    caption:
+      "Advanced cancer biology & molecular screening briefing inside RGCB laboratory",
+    focus: "object-[50%_35%]",
+  },
+  {
+    src: "/images/kerala-iv/03-rgcb-campus-portrait.jpg",
+    caption: "On-site at BRIC-RGCB Thiruvananthapuram during Day 1 of the Kerala Industrial Visit",
+    focus: "object-[50%_22%]",
+    portrait: true,
+  },
+  {
+    src: "/images/kerala-iv/04-tissue-culture-demo.jpg",
+    caption:
+      "Scientist demonstrating micropropagated plant tissue culture specimens",
+    focus: "object-[50%_32%]",
+    portrait: true,
+  },
+  {
+    src: "/images/kerala-iv/05-plant-culture-jars.jpg",
+    caption: "Inspecting sterile in-vitro plant tissue culture jars in lab coat",
+    focus: "object-[50%_32%]",
+  },
+  {
+    src: "/images/kerala-iv/06-technical-seminar.jpg",
+    caption:
+      "Technical session on translational biotechnology & assay SOPs",
+    focus: "object-[50%_35%]",
+  },
+  {
+    src: "/images/kerala-iv/07-lab-orientation.jpg",
+    caption: "Departmental research lab tour and interactive Q&A in Kerala",
+    focus: "object-[50%_38%]",
+  },
+  {
+    src: "/images/kerala-iv/08-kerala-cohort-group.jpg",
+    caption: "Biotechnology cohort group photo during Kerala Industrial Visit (Aug 2026)",
+    focus: "object-[50%_40%]",
+  },
+  {
+    src: "/images/kerala-iv/09-kerala-cohort-selfie.jpg",
+    caption: "Cohort moments on the Kerala Industrial Visit",
+    focus: "object-[50%_35%]",
+  },
+  {
+    src: "/images/kerala-iv/10-cmfri-vizhinjam-group.jpg",
+    caption:
+      "ICAR-CMFRI Vizhinjam Regional Centre — Marine Fisheries Research Aquarium & Hatchery, Thiruvananthapuram",
+    focus: "object-[50%_38%]",
+  },
+  {
+    src: "/images/kerala-iv/11-cmfri-campus.jpg",
+    caption: "Field observation at ICAR-CMFRI Vizhinjam, Thiruvananthapuram",
+    focus: "object-[50%_28%]",
+    portrait: true,
+  },
+  {
+    src: "/images/kerala-iv/12-jntbgri-labs-collage.jpg",
+    caption:
+      "JNTBGRI Plant Systematics, Tissue Culture, Herbarium & KSST Museum / Priyadarshini Planetarium (Aug 21, 2026)",
+    focus: "object-center",
+    portrait: true,
+  },
+  {
+    src: "/images/kerala-iv/13-jntbgri-orchidarium.jpg",
+    caption:
+      "Tropical Orchidarium & plant biodiversity conservatory at JNTBGRI, Thiruvananthapuram",
+    focus: "object-center",
+  },
+  {
+    src: "/images/kerala-iv/14-jntbgri-jackfruit-sculpture.jpg",
+    caption: "Biotech team at JNTBGRI Botanic Garden grounds, Thiruvananthapuram",
+    focus: "object-[50%_38%]",
+    portrait: true,
+  },
+  {
+    src: "/images/kerala-iv/15-jntbgri-botanic-garden.jpg",
+    caption:
+      "Jawaharlal Nehru Tropical Botanic Garden and Research Institute (JNTBGRI) campus & biodiversity reserve",
+    focus: "object-center",
+  },
+];
 
 export const ACADEMIC_JOURNEY: AcademicEntry[] = [
   {
@@ -152,22 +253,31 @@ export const ACADEMIC_JOURNEY: AcademicEntry[] = [
     yearBadge: "2023 – 2026",
     accent: "#8B5CF6",
     title: "Industrial & Research Facility Exposure",
-    institution: "Chennai · Mysore · Hosur",
+    institution: "Thiruvananthapuram (Kerala) · Chennai · Hosur",
     summary:
-      "Structured technical field visits across leading instrumentation, food biotechnology, environmental bioremediation, and bioprocessing facilities during B.Tech.",
+      "Structured technical field visits across premier cancer biology, molecular diagnostics, plant biotechnology, environmental bioremediation, and industrial bioprocessing facilities across South India.",
     highlights: [
-      "Eppendorf India (Chennai) — Precision liquid handling & analytical laboratory instrumentation",
-      "CFTRI (Mysore) — CSIR food biotechnology & downstream bioprocess research",
+      "BRIC-RGCB (Thiruvananthapuram, Kerala) — Day 1 Kerala Industrial Visit: exposure to advanced cancer biology research, translational screening workflows, and the Standard Operating Procedure (SOP) for a Multiplex Assay detecting ~21 HPV types in a single assay",
+      "JNTBGRI (Thiruvananthapuram, Kerala) — Hands-on exposure across Phytochemistry Lab, Plant Molecular Biology Lab, Plant Tissue Culture Lab, Herbarium, and Botanic Garden & Plant Diversity conservation",
+      "KSST Museum, Priyadarshini Planetarium & ICAR-CMFRI Vizhinjam (Kerala) — Interdisciplinary exposure across physics, mechanics, astronomy, computing exhibits, and marine fisheries hatchery systems",
       "Nagalkeni STP (Chennai) — Environmental bioremediation & wastewater treatment telemetry",
-      "Sankar Biotech (Hosur) & Murntoiye Scientific (Mysore) — Industrial bioprocessing & scientific equipment",
+      "MASS Biotech (Hosur) — Industrial bioprocessing & scale-up manufacturing",
     ],
     tags: [
-      "Eppendorf India",
-      "CFTRI Mysore",
+      "BRIC-RGCB Trivandrum",
+      "21-HPV Multiplex SOP",
+      "JNTBGRI Plant Biotech",
+      "Phytochemistry & Herbarium",
+      "KSST Planetarium",
+      "ICAR-CMFRI Kerala",
       "Nagalkeni STP",
-      "Sankar Biotech",
-      "Murntoiye Scientific",
+      "MASS Biotech",
     ],
+    gallery: KERALA_IV_GALLERY,
+    galleryTitle:
+      "Kerala Industrial Visit · BRIC-RGCB, JNTBGRI & KSST Planetarium, Thiruvananthapuram",
+    gallerySubtitle:
+      "Multi-day scientific expedition in Thiruvananthapuram: Day 1 at BRIC-RGCB exploring advanced cancer biology research, screening, and the SOP for a Multiplex Assay detecting ~21 HPV types in a single assay; followed by JNTBGRI (Phytochemistry, Plant Molecular Biology, Plant Tissue Culture, Herbarium & Botanic Garden), ICAR-CMFRI Vizhinjam, and the KSST Museum & Priyadarshini Planetarium.",
   },
 ];
 
@@ -342,18 +452,92 @@ export interface ExperienceItem {
   imageLabel?: string;
   video?: string;
   videoLabel?: string;
+  gallery?: GalleryPhoto[];
 }
+
+export const DG_VAISHNAV_GALLERY: GalleryPhoto[] = [
+  {
+    src: "/images/dg-vaishnav/01-laf-inoculation.jpg",
+    caption: "Aseptic microbial inoculation inside Laminar Air Flow (LAF) hood",
+    focus: "object-[55%_35%]",
+  },
+  {
+    src: "/images/dg-vaishnav/02-microalgae-microscope.jpg",
+    caption: "Live microalgal cell density & morphology under light microscopy",
+    focus: "object-center",
+  },
+  {
+    src: "/images/dg-vaishnav/03-chlorophyll-tubes.jpg",
+    caption: "Microalgal chlorophyll pigment extract dilution series",
+    focus: "object-center",
+  },
+  {
+    src: "/images/dg-vaishnav/04-colorimeter-od.jpg",
+    caption: "Optical density measurement with digital photo colorimeter & vortex mixer",
+    focus: "object-[50%_28%]",
+    portrait: true,
+  },
+  {
+    src: "/images/dg-vaishnav/05-microscope-inspection.jpg",
+    caption: "Microscopic slide examination of cultured algal & microbial strains",
+    focus: "object-[50%_35%]",
+    portrait: true,
+  },
+  {
+    src: "/images/dg-vaishnav/06-gel-electrophoresis.jpg",
+    caption: "Vertical gel electrophoresis (SDS-PAGE) apparatus setup",
+    focus: "object-center",
+  },
+  {
+    src: "/images/dg-vaishnav/07-antimicrobial-plate.jpg",
+    caption: "Antimicrobial agar well-diffusion assay (Ethanol & Hexane extracts)",
+    focus: "object-center",
+    portrait: true,
+  },
+  {
+    src: "/images/dg-vaishnav/08-zone-inhibition-measure.jpg",
+    caption: "Measuring antimicrobial zone of inhibition diameter in millimeters",
+    focus: "object-center",
+  },
+  {
+    src: "/images/dg-vaishnav/09-algal-beaker-culture.jpg",
+    caption: "Active microalgal liquid biomass culture in borosilicate beaker",
+    focus: "object-center",
+    portrait: true,
+  },
+  {
+    src: "/images/dg-vaishnav/10-media-flasks.jpg",
+    caption: "Prepared sterile nutrient broth formulations in 100 mL flasks",
+    focus: "object-center",
+  },
+  {
+    src: "/images/dg-vaishnav/11-laf-team-culturing.jpg",
+    caption: "Collaborative aseptic sub-culturing at the LAF workstation",
+    focus: "object-[55%_35%]",
+  },
+  {
+    src: "/images/dg-vaishnav/12-sterile-laf-setup.jpg",
+    caption: "Autoclaved glassware & sterile conical flasks ready inside LAF cabinet",
+    focus: "object-[50%_40%]",
+  },
+  {
+    src: "/images/dg-vaishnav/13-lab-safety-session.jpg",
+    caption: "Laboratory safety & wet-lab protocol orientation at DDGD Vaishnav College",
+    focus: "object-[50%_35%]",
+  },
+];
 
 export const INTERNSHIPS_EXPERIENCE: ExperienceItem[] = [
   {
     id: "dg-vaishnav",
     organization: "D.G. Vaishnav College",
     role: "Algae Biotech & Microbial Culturing Intern",
-    period: "Wet-Lab Internship",
+    period: "Jul 2025 · Wet-Lab Internship",
     kind: "Research Internship",
     summary:
-      "Microalgal strain maintenance, sterile media preparation, aseptic sub-culturing, and biomass growth monitoring under controlled laboratory conditions.",
+      "Microalgal strain maintenance, sterile media preparation, aseptic LAF sub-culturing, colorimeter optical density assays, SDS-PAGE setup, and antimicrobial zone-of-inhibition screening.",
     tags: ["Algae Biotech", "Microbial Culturing", "Media Formulation", "Aseptic Bench"],
+    gallery: DG_VAISHNAV_GALLERY,
   },
   {
     id: "bethel-bio",
@@ -405,12 +589,6 @@ export const INTERNSHIPS_EXPERIENCE: ExperienceItem[] = [
     videoLabel: "Workshop & Volunteer Highlight Reel · 0:38",
   },
 ];
-
-export interface GalleryPhoto {
-  src: string;
-  caption: string;
-  focus?: string;
-}
 
 export interface AchievementItem {
   id: string;

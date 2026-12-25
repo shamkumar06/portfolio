@@ -452,31 +452,20 @@ export function CellDnaCanvas({
         const t = p / 0.28;
         const eased = 1 - Math.pow(1 - t, 2.2);
         camZ = THREE.MathUtils.lerp(restingCamZ, 3.85, eased);
-      } else if (p < 0.54 || !selectedBondRef.current) {
-        const t = Math.min(1, (p - 0.28) / 0.26);
-        const eased = 1 - Math.pow(1 - t, 2.1);
-        camZ = THREE.MathUtils.lerp(3.85, 1.72, eased);
       } else {
-        const t = Math.min(1, (p - 0.54) / 0.36);
-        const eased = t * t * (3 - 2 * t);
-        zoomRatio = eased;
-        const target = BOND_DNA_TARGETS[selectedBondRef.current];
-        camZ = THREE.MathUtils.lerp(1.72, 0.05, Math.pow(t, 1.15));
-        focusX = THREE.MathUtils.lerp(0, target.x, eased);
-        focusY = THREE.MathUtils.lerp(0, target.y, eased);
-        pointerGain = 1 - eased * 0.9;
+        const t = Math.min(1, (p - 0.28) / 0.32);
+        const eased = 1 - Math.pow(1 - t, 2.1);
+        camZ = THREE.MathUtils.lerp(3.85, 2.15, eased);
       }
 
-      // Smooth telescopic FOV (adapts cleanly to portrait phones so the full cell fits inside Pin #2) + Clockwise spin
+      // Smooth telescopic FOV (adapts cleanly to portrait phones so the full cell fits inside Pin #2)
       const baseFov =
         camera.aspect < 1 ? Math.min(78, 42 * (1.02 / portraitAspect)) : 42;
-      const targetFov = THREE.MathUtils.lerp(baseFov, 22, zoomRatio);
-      if (Math.abs(camera.fov - targetFov) > 0.05) {
-        camera.fov = targetFov;
+      if (Math.abs(camera.fov - baseFov) > 0.05) {
+        camera.fov = baseFov;
         camera.updateProjectionMatrix();
       }
-      const clockwiseRoll = -zoomRatio * Math.PI * 0.78;
-      camera.up.set(Math.sin(clockwiseRoll), Math.cos(clockwiseRoll), 0);
+      camera.up.set(0, 1, 0);
 
       const camY = THREE.MathUtils.lerp(0.28, focusY, Math.min(1, p * 1.4));
       camera.position.set(
